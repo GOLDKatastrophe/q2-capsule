@@ -12,6 +12,7 @@ ZIP=$(ls "$Q2"/stock/*.zip 2>/dev/null | head -1)
 [ -n "$ZIP" ] || { echo "Put Shanling's 'Q2 Firmware V1.36.zip' in $Q2/stock/ first (https://en.shanling.com/download/150)" >&2; exit 1; }
 KIND=${1:-dev}
 FLAGS=(); [ "$KIND" = dev ] && FLAGS=(--dev)
+[ -n "${Q2_BUILD:-}" ] && FLAGS+=(--build-number "$Q2_BUILD")   # a shallow clone has none of its own
 THEME=${Q2_THEME:-tether}   # assets/themes/<THEME>
 OUT=$Q2/builds/$THEME-$KIND
 [ -d "$OUT" ] && { rm -rf "$OUT.prev"; mv "$OUT" "$OUT.prev"; }   # the last build stays as tether-<kind>.prev
