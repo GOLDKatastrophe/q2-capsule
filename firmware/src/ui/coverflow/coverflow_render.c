@@ -244,7 +244,7 @@ void cf_restyle(void) {
 /* cf_inset follows the theme's radius. */
 static void cf_corners(void) {
     static short filled __attribute__((section(".scratch")));
-    int radius = cfs.radius;
+    int radius = theme()->art_square ? 0 : cfs.radius;
     if (radius == filled) return;
     filled = (short)radius;
     int r = ART_SIZE * radius / 166;

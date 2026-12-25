@@ -146,6 +146,12 @@ static int compact_row_layout(void *layout, widget_t *row) {
         if (art)
             widget_move_resize(text, T->art_text_x - 2 - I(row, W_X), I(text, W_Y), I(text, W_W),
                                I(text, W_H));
+        /* the playing mark, stock's 50 px in the cover: no larger than the cover */
+        for (widget_t *mark = T->art_square ? art : 0; mark && widget_count_children(mark);) {
+            mark = widget_get_child(mark, 0);
+            int y = P(mark, W_PARENT) == art ? (I(art, W_H) - I(art, W_W)) / 2 : 0;
+            widget_move_resize(mark, 0, y, I(art, W_W), I(art, W_W));
+        }
     }
     /* The set's text inset (text_x, on screen, clear of the glass; the row may sit in from it):
      * text leading the row moves there, its right edge kept. Text after art or stock's choice box

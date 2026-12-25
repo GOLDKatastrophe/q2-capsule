@@ -12,6 +12,18 @@ typedef struct {
     unsigned char n, pos[13];
     unsigned rgb[13];
 } stops_t;
+/* A look's page by day or in Dark Mode (theme.xml <look>, <dark>), 0xRRGGBB, 0: none */
+typedef struct {
+    unsigned paper, ink, sel_ink, bar_ink, bar_line, divider, track, battery;
+    stops_t sel, bar, progress;
+    unsigned lcd_lo[2], lcd_hi[2]; /* an lcd look's black and white, at the screen's top and foot */
+    unsigned char light, gloss;    /* a bright page; a glossy title bar */
+} look_page_t;
+typedef struct {
+    const char *name;
+    look_page_t page[2]; /* [1] Dark Mode's */
+    unsigned char lcd, mono, home_list, reflect, corner;
+} look_t;
 typedef struct {
     const unsigned
         *tones; /* its ACCENTS row: accents[ACCENT] (top, bottom, light, red, highlight) */
@@ -125,6 +137,15 @@ typedef struct {
         chin_top; /* whole rows only, ending by list_end, the next named in a pill this far down */
     unsigned char toast_pill; /* the toast a capsule this high over the bar, hiding it; 0: a box */
     unsigned char batt_px;    /* the battery's number's px; 0: BATT_PX */
+    /* The look's (looks.c), none of theme.xml's keys: the page's colour and its text's; neutral
+     * colours are drawn between them, black as paper and white as ink (ui_ink). paper 0: no look */
+    unsigned paper, ink, sel_ink; /* sel_ink: the text on the selection */
+    stops_t sel_stops;            /* the selection a square band */
+    stops_t bar_fill;             /* the title bar the payload paints (classic.c) */
+    unsigned bar_line;            /* ... and its last row */
+    const look_page_t *page;      /* the page these are from, 0: no look */
+    const look_t *look;
+    unsigned char art_square; /* playing.art.square: covers keep their corners */
     unsigned char head_pill;  /* list pages' header a pill this far from the screen's top, over the
                                  bar's strip (list_head.c list_pill); 0: the header under the bar */
 } theme_t;

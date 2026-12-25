@@ -83,7 +83,7 @@ void list_pill(widget_t *w, canvas_t *canvas, widget_t *win) {
         int t[4] = { r.x + PILL_PAD + lead, r.y, tw, PILL_H }; /* rect_t */
         final_text(canvas, "bold", s, t, PILL_PX, 0xff000000u | head_t1);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The pill's foot on the screen, 0 without one: how far a toast clears over a page it heads */
@@ -108,7 +108,7 @@ void list_head(widget_t *w, canvas_t *canvas) {
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     rect_t ground = { 0, 0, 375, h };
     fill_box(canvas, &ground, RGBA(0), 0);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
     list_pill(w, canvas, win);
 }
 
@@ -172,12 +172,17 @@ static int gain_letter(int x, int y, int x0, int y0, int on, char letter) {
     if (letter == 'L') return lx < 2 || ly > 7;
     return lx < 2 || lx > 3 || ly == 4 || ly == 5; /* H */
 }
+/* A switch that is on: a look's accent; a mid grey where that is as light as the knob */
+static unsigned on_ground(void) {
+    if (!theme()->sel_stops.n || theme()->look->lcd) return flat_on();
+    return bright_tone(flat_lit()) ? 0x8e8e93 : flat_lit();
+}
 static void capsule(void *bitmap, const unsigned char *at, int on, char letter) {
     int w = I(bitmap, 0), h = I(bitmap, 4), stride = bitmap_get_line_length(bitmap);
     unsigned char *px =
         w >= SW_W && h >= SW_H && w <= 96 && h <= 96 ? bitmap_lock_buffer_for_write(bitmap) : 0;
     if (!px) return;
-    unsigned ground = on ? flat_on() : sw_s3;
+    unsigned ground = on ? on_ground() : theme()->page && theme()->page->light ? 0xc3c8cf : sw_s3;
     float x0 = (float)(w - SW_W) / 2, y0 = (float)(h - SW_H) / 2, r = SW_H / 2.f,
           knob = on ? x0 + SW_W - r : x0 + r;
     for (int y = 0; y < h; ++y)

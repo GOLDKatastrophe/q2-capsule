@@ -8,6 +8,20 @@ unsigned flat_on(void) {
     const scheme_t *S = scheme();
     return mix(S->tones[0], S->tones[1], 1, 2);
 }
+/* A lit control's fill, the words on it, and whether its marks are the dark images: the selection's
+ * own where the theme has looks (paper_image turns a dark image into the page's colour) */
+unsigned flat_lit(void) {
+    const stops_t *s = &theme()->sel_stops;
+    return s->n ? s->rgb[s->n - 1] : flat_on();
+}
+unsigned flat_over(void) {
+    return theme()->sel_stops.n ? theme()->sel_ink : bright_tone(flat_on()) ? FLAT_DARK : 0xffffff;
+}
+int flat_dark_marks(void) {
+    const theme_t *T = theme();
+    return T->sel_stops.n && T->page ? !bright_tone(T->sel_ink) == !T->page->light
+                                     : bright_tone(flat_on());
+}
 /* The flat look's headings and words: bold */
 const char *flat_face(void) { return "bold"; }
 /* A 36 px bar, flat: r at rest, its first part px in what is on (none at 0, never less than its own
@@ -20,8 +34,8 @@ void flat_bar(widget_t *w, canvas_t *canvas, const rect_t *r, int part, unsigned
         signed char nx, ny, fx, fy; /* the near one's place from r's corner, the far one's in */
     } mark[] = { [BAR_SUNS] = { "drop_dim", "drop_bright", 6, 6, 33, 3 },
                  [BAR_SPEAKERS] = { "spk_quiet", "spk_loud", 12, 11, 34, 11 } };
-    unsigned on = flat_on();
-    const char *dark = bright_tone(on) ? "_l" : "";
+    unsigned on = flat_lit();
+    const char *dark = flat_dark_marks() ? "_l" : "";
     rect_t f = { r->x, r->y, part < r->h ? r->h : part, r->h };
     char name[32];
     round_fill(canvas, r, rest, 18);
@@ -63,12 +77,11 @@ void confirm_track_flat(widget_t *w, canvas_t *canvas, int form) {
         rect_t r = { I(cell[k], W_X), I(cell[k], W_Y), I(cell[k], W_W), I(cell[k], W_H) };
         round_fill(canvas, &r, grey, 18);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 /* The flat look's cell that holds, flat in what is on, from paint_selection's confirm branch. */
 void confirm_lit(canvas_t *canvas, const rect_t *c) {
-    unsigned on = flat_on();
-    round_fill(canvas, c, on, 18);
+    round_fill(canvas, c, flat_lit(), 18);
 }
 /* confirm_labels', flat: no shadow; on the cell that holds white, or the dark ink on a bright fill;
  * on the other the ink. */
@@ -76,7 +89,7 @@ void confirm_labels_flat(widget_t *w, canvas_t *canvas, int form) {
     widget_t *cell[2] = { widget_lookup(w, "img_cancel", 0), widget_lookup(w, "img_enter", 0) };
     int lit = st.sel_w == w ? st.sel_row : -1;
     if (!cell[0] || !cell[1]) return;
-    unsigned over = bright_tone(flat_on()) ? FLAT_DARK : 0xffffff;
+    unsigned over = flat_over();
     for (int k = 0; k < 2; ++k) {
         const unsigned *s = widget_get_text(cell[k]);
         rect_t r = { I(cell[k], W_X), I(cell[k], W_Y), I(cell[k], W_W), I(cell[k], W_H) };

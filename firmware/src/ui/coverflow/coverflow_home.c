@@ -116,7 +116,9 @@ static int pan_v(void) { return home.v0 * 256 + drift_at(home.ry, DRIFT_Y_MS); }
  * menu's half, where its labels have ended */
 #define GLASS_X 178
 #define GLASS_W 189 /* the D, to 8 px from the panel's right */
-static int pane_x(void) { return theme()->pane_glass ? GLASS_X : HOME_SPLIT_W; }
+static int home_full(void) { return theme()->look && theme()->look->home_list; } /* no pane */
+static int home_w(void) { return home_full() ? 375 : HOME_SPLIT_W; }                /* the list's */
+static int pane_x(void) { return theme()->pane_glass ? GLASS_X : home_w(); }
 
 /* A step repaints only the panel, once the pan has moved; coverflow_home_clip draws it. */
 static void pane_invalidate(void) {
@@ -146,7 +148,7 @@ enum {
 static const char *const pane_icons[] = { "note",       "note",        "note",
                                           "icon_stack", "icon_folder", "icon_gear" };
 static int pane_covers(void) {
-    return home.kind <= PANE_LIBRARY && !home.pane && !theme()->pane_card;
+    return home.kind <= PANE_LIBRARY && !home.pane && !theme()->pane_card && !home_full();
 }
 /* A row's image (tools/art.py flat_pane_*); a pane that doesn't follow the rows shows the note. */
 static const char *pane_art(unsigned kind, char *to, unsigned size) {
@@ -218,8 +220,8 @@ void home_sharpen(unsigned *t, int n, int step) { /* test/coverflow.py */
 /* The decoded image (data, stride, channel order o, w x h) box filtered to aw x ah texels at out,
  * ostride texels a row, over black. Alpha-weighted sums, so only the average divides; at most
  * 4 x 4 samples a texel, so a huge embedded cover filters as quickly as a small one. */
-static void box_filter(const unsigned char *data, unsigned stride, const unsigned char *o,
-                       unsigned w, unsigned h, unsigned *out, int ostride, int aw, int ah) {
+void box_filter(const unsigned char *data, unsigned stride, const unsigned char *o, unsigned w,
+                unsigned h, unsigned *out, int ostride, int aw, int ah) {
     for (int y = 0; y < ah; ++y) {
         unsigned *px_out = out + y * ostride;
         unsigned y0 = (unsigned)y * h / (unsigned)ah, y1 = (unsigned)(y + 1) * h / (unsigned)ah;
@@ -845,9 +847,10 @@ void home_pane_paint(canvas_t *canvas, int x, int y, int w, int h) {
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR), bitmap[64]; /* bitmap_t */
     if (T->pane_card) {
         home_card(canvas, x, y, w, h);
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
         return;
     }
+    unsigned raw = ui_ink_raw(1); /* the pane's colours are final */
     paint_stops(canvas, x, y, w, h, &T->home_pane);
     char name[40];
     if (!widget_load_image(home.art, pane_art(home.kind, name, sizeof name), bitmap)) {
@@ -862,9 +865,11 @@ void home_pane_paint(canvas_t *canvas, int x, int y, int w, int h) {
         unsigned s[40];
         wide_text(s, 40, t);
         int box[4] = { x, y + T->pane_count_y, T->pane_count_w, 24 }; /* rect_t */
-        final_text(canvas, (const char *)0, s, box, T->pane_count_px, 0xff000000u | FLAT_QUIET);
+        final_text(canvas, (const char *)0, s, box, T->pane_count_px,
+                   0xff000000u | (T->paper ? FLAT_INK : FLAT_QUIET));
     }
-    canvas_set_fill_color(canvas, fill);
+    ui_ink_raw(raw);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* A paint can't invalidate (AWTK drops it with the frame), so the frame after. */
@@ -1124,12 +1129,12 @@ int coverflow_home_owns(widget_t *w) {
 /* A menu's list and its rows HOME_SPLIT_W wide; labels start at x and end end before the row's
  * edge, in the theme's Home size (paint_caps draws them). */
 static void home_width(widget_t *w, int x, int end, int depth) {
-    widget_move_resize(w, I(w, W_X), depth ? I(w, W_Y) : theme()->home_top, HOME_SPLIT_W,
+    widget_move_resize(w, I(w, W_X), depth ? I(w, W_Y) : theme()->home_top, home_w(),
                        I(w, W_H));
     for (unsigned i = 0, n = widget_count_children(w); i < n; ++i) {
         widget_t *child = widget_get_child(w, i);
         if (!tk_strcmp(widget_get_type(child), "hscroll_label")) {
-            widget_move_resize(child, x, I(child, W_Y), HOME_SPLIT_W - x - end, I(child, W_H));
+            widget_move_resize(child, x, I(child, W_Y), home_w() - x - end, I(child, W_H));
             theme_font(child, ROLE_HOME, -1);
         } else
             home_width(child, x, end, depth + 1);
@@ -1171,13 +1176,13 @@ void coverflow_home_layout(void) {
     if (widget_lookup(home.win, "btn_shortcut", 1))
         widget_set_text_utf8(widget_lookup(home.win, "label_shortcut", 1),
                              tr(ipod_home_shortcut()));
-    int x = T->home_text_x, end = T->home_label_end[0];
+    int x = T->sel_stops.n ? list_text_x() : T->home_text_x, end = T->home_label_end[home_full()];
     home_width(home.list, x, end, 0);
     if (home.sets) home_width(home.sets, x, end, 0);
     home_menu_layout(home.list, 1, 0); /* home.rows.glass: on the glass's curve */
     home_menu_layout(home.sets, 1, 1); /* ... and the Settings list */
     widget_move_resize(home.art, pane_x(), 0, 375 - pane_x(), client_h());
-    widget_set_visible(home.art, 1, 0);
+    widget_set_visible(home.art, !home_full(), 0);
     home.key = ~0u; /* Split shows the current cover again, next frame if laid out mid-paint */
     rearm(&home.repaint, home_repaint, 0);
 }
@@ -1250,6 +1255,8 @@ static widget_t *home_open(void) {
 }
 
 /* Return on Home with a list open: 1 when it went back to the main list. */
+/* Home shows its Settings list */
+int home_in_settings(void) { return !!home_open(); }
 int coverflow_home_back(widget_t *top) {
     widget_t *open = top == home.win ? home_open() : (void *)0;
     if (!open) return 0;

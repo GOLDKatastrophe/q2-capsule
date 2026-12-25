@@ -672,5 +672,5 @@ void lyrics_paint(widget_t *row, canvas_t *canvas) {
         if (cut > LYRIC_X) ly_ink(canvas, base, s, n, LYRIC_X, y, 0, cut, rgba(LYRIC_LIT, alpha));
     }
     canvas_set_clip_rect(canvas, base);
-    canvas_set_text_color(canvas, text);
+    stock_canvas_set_text_color(canvas, text);
 }

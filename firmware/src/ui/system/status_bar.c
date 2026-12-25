@@ -268,7 +268,7 @@ void paint_battery(widget_t *w, canvas_t *canvas) {
         rect_t r = { x, 0, lead ? x0 - BATT_GAP : I(w, W_W) - x, I(w, W_H) };
         draw_centred(canvas, s, n, &r, (unsigned)px, color);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /***************************************************************************************************
@@ -322,6 +322,14 @@ static void row_faces(widget_t *w) {
  * on_load_data writes the row's text with no relayout, so the faces its layout picked would stay
  * with the last text: a CJK name in a face which has none of it drew blank (#217). */
 int ringnav_table_load(void *ctx, unsigned index, widget_t *row) {
+    /* The Albums page under an album's: its 500 ms timer or a finished cover can reload its table
+     * once the album's songs have the shared list. Bound from those, a row past their end read
+     * freed memory (stock's own check, size < index at 0x4a56a8, lets index == size by) and the
+     * player crashed. It keeps its text: the page loads its list again on its return. */
+    widget_t *win = window_of(row);
+    if (win && !tk_strcmp(widget_get_prop_str(win, "name", ""), "album_page") &&
+        (!albums_shown() || index >= deque_size(P(p_deque_showlist, 0))))
+        return 0;
     int ret = ((int (*)(void *, unsigned, widget_t *))P(P(row, W_PARENT), TABLE_LOAD_DATA))(
         ctx, index, row);
     row_faces(row);

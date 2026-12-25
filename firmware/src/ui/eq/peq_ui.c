@@ -1150,7 +1150,7 @@ void peq_paint(widget_t *w, canvas_t *canvas) {
         caption(canvas, labels[i], x - 16, PEQ_PLOT_BOTTOM + 2, 32,
                 PEQ_GRAPH_H - PEQ_PLOT_BOTTOM - 2, 12, CF_GREY);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
     vgcanvas_t *vg = canvas_get_vgcanvas(canvas);
     if (!vg) return;
     int split = 0;
@@ -1630,7 +1630,7 @@ static void e3_paint(canvas_t *canvas) {
                 focus && e3.adjusting ? 0xffffffffu : CF_GREY);
     }
     e3_box(canvas, 12, zero, 351, 1, 0x8a8a8a); /* 0 dB */
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The tab bar, unless a message has it: the open tab white over an accent line, the other grey,
@@ -1646,5 +1646,5 @@ static void tabs_paint(canvas_t *canvas) {
                 shown ? 0xffffffffu : CF_GREY);
         if (shown) e3_box(canvas, x + 40, 42, 96, 3, TONE);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

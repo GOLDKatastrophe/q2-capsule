@@ -47,6 +47,64 @@ int cf_syscall(int nr, long a, long b, long c);
 #endif
 #include "ui/theme/theme.h"
 
+/* A theme on paper (page.paper, theme_engine.c): every colour the payload draws passes ui_ink, or
+ * ui_text for text, on its way to stock's setters, as stock's own pass the style and image hooks.
+ * stock_* sets a colour read back from the LCD, which has passed already. */
+unsigned ui_ink(unsigned rgba), ui_text(unsigned rgba);
+/* coverflow_home.c, coverflow_render.c */
+void box_filter(const unsigned char *data, unsigned stride, const unsigned char *o, unsigned w,
+                unsigned h, unsigned *out, int ostride, int aw, int ah);
+void *opaque_frame(int w, int h, int format);
+int albums_shown(void); /* library_pages.c: the shared list holds Albums' rows */
+int list_text_x(void); /* classic.c: where the lists' text starts */
+int home_in_settings(void); /* coverflow_home.c: Home shows its Settings list */
+unsigned ui_ink_raw(unsigned raw); /* 1: colours are final until it's set back; the last value */
+#ifdef canvas_set_fill_color /* the interface's build; the helper programs draw nothing */
+static inline int stock_canvas_set_fill_color(canvas_t *c, unsigned x) {
+    return canvas_set_fill_color(c, x);
+}
+static inline int stock_canvas_set_text_color(canvas_t *c, unsigned x) {
+    return canvas_set_text_color(c, x);
+}
+static inline int stock_canvas_set_stroke_color(canvas_t *c, unsigned x) {
+    return canvas_set_stroke_color(c, x);
+}
+static inline int ink_canvas_fill_rounded_rect(canvas_t *c, const void *r, const void *g,
+                                               const void *color, unsigned radius) {
+    unsigned v = ui_ink(*(const unsigned *)color);
+    return canvas_fill_rounded_rect(c, r, g, &v, radius);
+}
+static inline int ink_canvas_stroke_rounded_rect(canvas_t *c, const void *r, const void *g,
+                                                 const void *color, unsigned radius, unsigned w) {
+    unsigned v = ui_ink(*(const unsigned *)color);
+    return canvas_stroke_rounded_rect(c, r, g, &v, radius, w);
+}
+static inline int ink_vgcanvas_set_fill_color(vgcanvas_t *vg, unsigned x) {
+    return vgcanvas_set_fill_color(vg, ui_ink(x));
+}
+static inline int ink_vgcanvas_set_stroke_color(vgcanvas_t *vg, unsigned x) {
+    return vgcanvas_set_stroke_color(vg, ui_ink(x));
+}
+#undef canvas_set_fill_color
+#undef canvas_set_text_color
+#undef canvas_set_stroke_color
+#undef canvas_fill_rounded_rect
+#undef canvas_stroke_rounded_rect
+#undef vgcanvas_set_fill_color
+#undef vgcanvas_set_stroke_color
+#define canvas_set_fill_color(c, x) stock_canvas_set_fill_color(c, ui_ink(x))
+#define canvas_set_text_color(c, x) stock_canvas_set_text_color(c, ui_text(x))
+#define canvas_set_stroke_color(c, x) stock_canvas_set_stroke_color(c, ui_ink(x))
+#define canvas_fill_rounded_rect ink_canvas_fill_rounded_rect
+#define canvas_stroke_rounded_rect ink_canvas_stroke_rounded_rect
+#define vgcanvas_set_fill_color ink_vgcanvas_set_fill_color
+#define vgcanvas_set_stroke_color ink_vgcanvas_set_stroke_color
+#else
+#define stock_canvas_set_fill_color canvas_set_fill_color
+#define stock_canvas_set_text_color canvas_set_text_color
+#define stock_canvas_set_stroke_color canvas_set_stroke_color
+#endif
+
 #define PEQ_BANDS 30 /* 10 per side plus 10 shared, as L/R APO files use */
 #define PEQ_CHANNELS 8
 #define PEQ_FILE_LIMIT 16384

@@ -145,7 +145,7 @@ void coverflow_position_paint(widget_t *w, canvas_t *canvas) {
         int inset = h > 2 && (j == 0 || j == h - 1);
         canvas_fill_rect(canvas, tx + inset, ty + j, POSITION_THUMB_W - 2 * inset, 1);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* Touch (docs/internals.md#cover-flow-browsing-position). A press in the footer, between the last

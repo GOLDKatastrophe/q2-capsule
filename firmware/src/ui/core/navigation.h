@@ -432,6 +432,8 @@ void volume_to(int value); /* navigation.c */
 
 /* flat.c */
 unsigned flat_on(void);
+unsigned flat_lit(void), flat_over(void); /* flat.c: a lit control's fill, its words */
+int flat_dark_marks(void);
 const char *flat_face(void);
 enum { BAR_PLAIN, BAR_SUNS, BAR_SPEAKERS }; /* flat_bar's marks */
 void flat_bar(widget_t *w, canvas_t *canvas, const rect_t *r, int part, unsigned rest, int marks);
@@ -508,6 +510,27 @@ static inline void scrub_row(canvas_t *canvas, unsigned c, int x, int y, int w) 
     canvas_fill_rect(canvas, x, y, w, 1);
 }
 void np_fill(int scrub);
+
+/* classic.c: a theme on paper, and its title bar */
+void paper_window(widget_t *win);
+int paper_on(void);
+void paper_image(const char *name, void *bitmap, const unsigned char *at);
+unsigned classic_bar_key(widget_t *page);
+void classic_bar(canvas_t *canvas, widget_t *page, int w, int h);
+void classic_paint(widget_t *w, canvas_t *canvas); /* ringnav_paint, after stock's */
+void reflection_load(const char *file); /* the playing cover's, under it */
+void reflection_paint(widget_t *cover, canvas_t *canvas);
+void classic_chevron(canvas_t *canvas, int cx, int cy, unsigned rgb);
+void classic_rows(widget_t *w, canvas_t *canvas); /* the lines between rows, a list Home's `>`s */
+
+/* looks.c: the look shown (theme()->look), its settings rows and its picker */
+void look_read(void), look_clock(int night), look_picker(widget_t *view);
+const theme_t *look_theme(void);
+int look_rows(widget_t *win, widget_t *view);
+int display_open(void *ctx, event_t *event); /* settings_pages.c: DISPLAY_*'s page */
+widget_t *list_row_into(widget_t *view, const char *icon, int (*click)(void *, event_t *),
+                        void *ctx);
+void lcd_changed(void); /* nightshift.c: the look's filter, on or off */
 
 /* theme_engine.c */
 #define INK_LABEL 1
@@ -794,7 +817,7 @@ typedef struct {
 } row_id_t;
 /* The Display sub-page the next display_page is to be (DISPLAY_*), 0 for Display itself; 1 and 4
  * were Appearance's and Hide's, now Display's and the Library's own rows. */
-enum { DISPLAY_COVERFLOW = 2, DISPLAY_CONTROLS, DISPLAY_SHORTCUT = 5 };
+enum { DISPLAY_COVERFLOW = 2, DISPLAY_CONTROLS, DISPLAY_SHORTCUT = 5, DISPLAY_LOOK };
 int settings_open(void *ctx, event_t *event); /* Home's settings categories (SETTINGS_*) */
 /* queue_menu.c: a settings row's choices as the hold's sheet; 0 when it can't open */
 int choice_sheet(const char *title, const char *const *names, int n, int cur, void (*pick)(int));
@@ -826,6 +849,7 @@ row_id_t row_id(widget_t *w);
 extern widget_t *picker_view __attribute__((section(".scratch")));
 int checked(widget_t *w, int depth, int *budget);
 rect_t bounds(menu_t *m, int i);
+int clip_surface(canvas_t *canvas, menu_t *m, rect_t *old); /* list_paint.c */
 int index_of(menu_t *m, int id);
 void glass_settle(menu_t *m);
 void ringnav_select(widget_t *w, int id, int rows);

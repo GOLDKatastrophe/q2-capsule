@@ -160,6 +160,13 @@ static void q_icon_at(widget_t *win, canvas_t *canvas, int i, const char *ink, i
     paint_art(win, canvas, name, x, y);
 }
 static unsigned accent_c(void) { return accent_tone(TONE_RED); }
+/* What is on: a theme's selection blue on paper, else rgb */
+static unsigned lit_c(unsigned rgb) {
+    const stops_t *s = &theme()->sel_stops;
+    return s->n ? s->rgb[s->n - 1] : rgb;
+}
+/* ... and the icons on it */
+static const char *lit_ink(void) { return !theme()->sel_stops.n || flat_dark_marks() ? "_k" : ""; }
 /* r rounded R at each corner, any radius (round_fill's table stops short of the pills') */
 static void q_round(canvas_t *canvas, const rect_t *r, unsigned rgb, int R) {
     const unsigned char k[4] = { (unsigned char)R, (unsigned char)R, (unsigned char)R,
@@ -219,10 +226,10 @@ static void q_button(widget_t *win, canvas_t *canvas, int i, int state, int pres
         q_round(canvas, &gap, 0, gap.w / 2);
     }
     rect_t c = { cx - QB_D / 2, y, QB_D, QB_D };
-    unsigned fill = state > 0 ? T1 : S2;
+    unsigned fill = state > 0 ? lit_c(T1) : S2;
     round_fill(canvas, &c, pressed ? mix(fill, 0, 1, 6) : fill, QB_D / 2);
     q_icon_at(win, canvas, i,
-              state > 0   ? "_k"
+              state > 0   ? lit_ink()
               : state < 0 ? "_q"
                           : "",
               cx - QS_ICON / 2, y + (QB_D - QS_ICON) / 2);
@@ -234,7 +241,7 @@ static void q_button(widget_t *win, canvas_t *canvas, int i, int state, int pres
  * icon at 12 px in and its value at 12 px from the right end, each dark once the fill reaches it */
 static void q_slider(widget_t *w, canvas_t *canvas, rect_t r, int i, int pct) {
     int grab = qt.grab && qt.focus == i, part = r.w * clamp_step(0, 100, pct) / 100;
-    unsigned fill = grab ? accent_c() : FILL;
+    unsigned fill = grab ? accent_c() : lit_c(FILL);
     q_round(canvas, &r, S2, QSL_R);
     if (part > 0) { /* the track's round left end, its right end square till it reaches the
                      * track's round one */
@@ -244,12 +251,12 @@ static void q_slider(widget_t *w, canvas_t *canvas, rect_t r, int i, int pct) {
         rect_t f = { r.x, r.y, part, r.h };
         corners_fill(canvas, &f, fill, k);
     }
-    q_icon_at(w, canvas, i, part > 12 + QS_ICON + 2 ? grab ? "_a" : "_k" : "", r.x + 12,
+    q_icon_at(w, canvas, i, part > 12 + QS_ICON + 2 ? grab && !theme()->paper ? "_a" : lit_ink() : "", r.x + 12,
               r.y + (r.h - QS_ICON) / 2);
     char v[8];
     tk_snprintf(v, sizeof v, "%d", pct);
     q_text(canvas, "bold", v, r.x + 12, r.y, r.w - 24, r.h, 13,
-           part > r.w - 35 ? grab ? ACK : ON_FILL : T2, 2);
+           part > r.w - 35 ? theme()->paper ? theme()->sel_ink : grab ? ACK : ON_FILL : T2, 2);
 }
 
 /* The brightness slider's value as 0 to 100 of its range */

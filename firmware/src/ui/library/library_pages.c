@@ -600,7 +600,11 @@ static int songs_load(void) {
     return (int)deque_size(list);
 }
 
+/* The class whose rows the shared list holds: set before a load, which clears the list first */
+static int show_class __attribute__((section(".scratch")));
+int albums_shown(void) { return show_class == CLASS_ALBUMS; }
 int ringnav_localclass(int cls) {
+    if (cls != 0xf00b) show_class = cls; /* Playlists fills p_deque_playlist */
     I(g_artist_type, 0) = I(artist_type, 0) == 1;
     int n = albums_again(cls); /* library_lists.c: Albums as its last whole load left it */
     if (n) return n;

@@ -132,7 +132,7 @@ void paint_art(widget_t *w, canvas_t *canvas, const char *name, int x, int y) {
 }
 
 /* Narrow the canvas clip to the surface's viewport, keeping the old clip; false when none shows. */
-static int clip_surface(canvas_t *canvas, menu_t *m, rect_t *old) {
+int clip_surface(canvas_t *canvas, menu_t *m, rect_t *old) {
     int clip[4];
     if (!clip_within(canvas, &old->x, clip, I(canvas, CANVAS_X), I(canvas, CANVAS_Y), I(m->w, W_W),
                      m->height))
@@ -170,7 +170,7 @@ void draw_in_face(canvas_t *canvas, const char *face, const unsigned *s, unsigne
         canvas_draw_text_in_rect(canvas, s, n, r);
     I(canvas, CANVAS_ALIGN_V) = align_v;
     I(canvas, CANVAS_ALIGN_H) = align_h;
-    canvas_set_text_color(canvas, text);
+    stock_canvas_set_text_color(canvas, text);
 }
 void draw_centred(canvas_t *canvas, const unsigned *s, unsigned n, const void *r, unsigned px,
                   unsigned color) {
@@ -243,6 +243,8 @@ static void paint_chevrons(widget_t *w, canvas_t *canvas) {
                              T->chevron_flat ? r.x + r.w - FLAT_CHEVRON_END
                                              : r.x + r.w - CHEVRON_W + (int)bitmap[0] / 2,
                              r.y + r.h / 2); /* bitmap_t width @0 */
+        if (T->sel_stops.n && g_menu.at[i] == st.sel_widget && drill(g_menu.at[i]))
+            classic_chevron(canvas, r.x + r.w - FLAT_CHEVRON_END, r.y + r.h / 2, T->sel_ink);
     }
     canvas_set_clip_rect(canvas, &old);
 }
@@ -318,7 +320,7 @@ static void paint_letter(widget_t *w, canvas_t *canvas) {
     rect_t box = { (I(w, W_W) - LETTER_BOX) / 2, (g_menu.height - LETTER_BOX) / 2, LETTER_BOX,
                    LETTER_BOX };
     draw_letter(canvas, &c, 1, &box);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
     canvas_set_clip_rect(canvas, &old);
 }
 
@@ -360,6 +362,7 @@ static void paint_cover(widget_t *w, canvas_t *canvas) {
                     tk_strcmp(widget_get_prop_str(w, "image", ""), "play_defaultcover")
                 ? NP_COLUMN_R
                 : (ww < h ? ww : h) * NP_ART_RADIUS / 166;
+    if (theme()->art_square) r = theme()->look ? theme()->look->corner : 0;
     for (int i = 0; i < r; ++i) {
         int out = arc_out(r, i), n = out >> 4;
         for (int c = 0; c < 4; ++c) {
@@ -370,8 +373,9 @@ static void paint_cover(widget_t *w, canvas_t *canvas) {
             canvas_fill_rect(canvas, x + (left ? n : ww - n - 1), y0 + y, 1, 1);
         }
     }
+    if (w == st.np_cover) reflection_paint(w, canvas);
     if (w == st.np_cover) np_column_cover(canvas, x, y0, ww, h); /* Tether's pause mark */
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* Small capitals (Sudo's): s from x, y (the text's top) in the default font at px,
@@ -394,7 +398,7 @@ static int draw_spaced(canvas_t *canvas, const unsigned *s, int x, int y, unsign
             canvas_draw_text(canvas, vis, n, x, y);
             canvas_set_clip_rect(canvas, old);
         }
-        canvas_set_text_color(canvas, text);
+        stock_canvas_set_text_color(canvas, text);
         return w + SUDO_TRACK;
     }
     int at = 0;
@@ -407,7 +411,7 @@ static int draw_spaced(canvas_t *canvas, const unsigned *s, int x, int y, unsign
             canvas_draw_text(canvas, &c, 1, x + at, y);
         at += cw + SUDO_TRACK;
     }
-    canvas_set_text_color(canvas, text);
+    stock_canvas_set_text_color(canvas, text);
     return at;
 }
 
@@ -490,8 +494,10 @@ static int paint_segs(canvas_t *canvas, const char *segs, const unsigned *value,
         if (on) round_fill(canvas, &seg, sel ? value_t1 : seg_s3, seg.h / 2);
         int tw = text_w(canvas, words[i], len[i], 12) - 1;
         int r[4] = { at + (w[i] - tw) / 2, seg.y, tw, seg.h }; /* rect_t */
-        final_text(canvas, "bold", words[i], r, 12,
-                   0xff000000u | (on ? sel ? 0 : value_t1 : value_t3));
+        /* on the capsule's own ground, not the row's: its ink there, selected or not */
+        unsigned ink = ui_ink(RGBA(on ? sel ? 0 : value_t1 : value_t3)), raw = ui_ink_raw(1);
+        final_text(canvas, "bold", words[i], r, 12, RGBA(ink & 0xffffffu));
+        ui_ink_raw(raw);
     }
     return total;
 }
@@ -537,7 +543,7 @@ static void paint_value(widget_t *w, canvas_t *canvas) {
     /* from stock's left margin (2 px, 0x5fb23c), where a plain row's title starts */
     int r[4] = { 2, 0, text_w(canvas, name, n, (unsigned)title), h }; /* rect_t */
     final_text(canvas, (const char *)0, name, r, (unsigned)title, 0xff000000u | value_t1);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The selected row's long title scrolls, as an iPod's does, MARQUEE_PASSES times as soon as the
@@ -792,7 +798,7 @@ void hold_paint(widget_t *w, canvas_t *canvas, int over) {
     rect_t card = { I(nav, W_X), I(nav, W_Y), I(nav, W_W), I(nav, W_H) + I(list, W_H) + HOLD_FOOT };
     if (!hold_sheet_paint(w, canvas, nav, list, over))
         hold_card_flat(canvas, &card, I(nav, W_H), over);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 /* The toast (msginfo_dialog) and the update's dialog: stock's full-screen dialog, clear, under a
  * box sized to its lines. The serial's QR takes the box's colour on its own rect.
@@ -865,14 +871,14 @@ void toast_paint(widget_t *w, canvas_t *canvas) {
         fill_box(canvas, &bar, RGBA(0), 0);
         fill_box(canvas, &box, RGBA(TOAST_RING), r);
         fill_box(canvas, &in, RGBA(TOAST_PILL), r - 1);
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
         return;
     }
     /* a line too long scrolls or wraps inside its label: never a box wider than that */
     int bw = widest + 44 < most ? widest + 44 : most;
     rect_t box = { (375 - bw) / 2, top, bw, high + 15 };
     fill_box(canvas, &box, TOAST_RGBA, 12);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /***************************************************************************************************
@@ -928,8 +934,8 @@ void paint_selection(widget_t *w, canvas_t *canvas) {
         st.sel_w = w;
         st.sel_row = i;
         st.sel_y = cell.y + cell.h / 2;
-        canvas_set_fill_color(canvas, fill_color);
-        canvas_set_stroke_color(canvas, stroke_color);
+        stock_canvas_set_fill_color(canvas, fill_color);
+        stock_canvas_set_stroke_color(canvas, stroke_color);
         canvas_set_clip_rect(canvas, &old);
         return;
     }
@@ -947,7 +953,11 @@ void paint_selection(widget_t *w, canvas_t *canvas) {
     const scheme_t *S = scheme();
     st.sel_widget = home ? P(g_menu.at[i], W_PARENT) : g_menu.at[i];
     st.sel_home = home;
-    if (home) {
+    if (theme()->sel_stops.n && !tile && g_menu.kind != 4) { /* Classic's band, edge to edge */
+        unsigned raw = ui_ink_raw(1);
+        paint_stops(canvas, r.x, r.y, r.w, r.h, &theme()->sel_stops);
+        ui_ink_raw(raw);
+    } else if (home) {
         /* on the glass's curve under home.rows.glass (home_menu.c), the accent: the one lit mark */
         rect_t dot = { home_menu_dot_x(w, r.y + r.h / 2, HOME_DOT_X), r.y + (r.h - HOME_DOT) / 2,
                        HOME_DOT, HOME_DOT };
@@ -981,8 +991,8 @@ void paint_selection(widget_t *w, canvas_t *canvas) {
     if (g_menu.kind == 4 && r.w < I(g_menu.w, W_W)) frame_box(canvas, &r, 0xffffffff, SEL_RADIUS);
     /* Save/restore explicitly: this firmware's canvas_save/restore cover neither clip nor
      * either color, and the global alpha is deliberately never touched. */
-    canvas_set_fill_color(canvas, fill_color);
-    canvas_set_stroke_color(canvas, stroke_color);
+    stock_canvas_set_fill_color(canvas, fill_color);
+    stock_canvas_set_stroke_color(canvas, stroke_color);
     canvas_set_clip_rect(canvas, &old);
 }
 
@@ -1039,7 +1049,7 @@ static void paint_scrollbar(canvas_t *canvas, widget_t *bar, int table) {
         canvas_fill_rect(canvas, r.x, r.y + 2, r.w, len - 4);
         i = len - 3;
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* Stock paints children first and calls this with the surface's canvas origin restored. */
@@ -1047,6 +1057,7 @@ void edit_paint(widget_t *w, canvas_t *canvas);
 int ringnav_paint(widget_t *w, canvas_t *canvas) {
     if (st.pull_page && !pull_live()) pull_cancel();
     int result = stock_paint_trampoline(w, canvas);
+    classic_paint(w, canvas);
     glass_chin(w, canvas);
     night_paint(canvas);
     coverflow_paint(w, canvas);
@@ -1056,7 +1067,7 @@ int ringnav_paint(widget_t *w, canvas_t *canvas) {
         P(canvas, CANVAS_LCD)) {
         unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
         cf_label(w, canvas);
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
     }
     edit_paint(w, canvas);
     rate_fill_paint(w, canvas);
@@ -1077,6 +1088,7 @@ int ringnav_paint(widget_t *w, canvas_t *canvas) {
         if (!carousel_page(top)) st.home_surface = (void *)0;
     }
     paint_chevrons(w, canvas);
+    classic_rows(w, canvas);
     paint_letter(w, canvas);
     paint_cover(w, canvas);
     slider_scrub(w, canvas);

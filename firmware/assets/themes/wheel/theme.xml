@@ -1,0 +1,81 @@
+<!-- Theme: the wheel looks, for the Q2's 375 x 320 panel. One layout (a 28 px title bar over plain text rows, a
+     full-width selection) and the <look>s drawn on it, chosen on the Q2 in Display, Theme. Built with Q2_THEME=wheel
+     (tools/theme.py builtin); without it the firmware's look is Tether's. -->
+<theme format="1" id="wheel" name="Wheel">
+  <!-- a 28 px bar over a 292 px window; 36 px one-line rows, 50 px rows with a cover or a second line. list_end is
+       seven of the first or five of the second: another's text would sit under the glass's lower corners, so a list
+       shows whole rows to there (chin) and a `v` under them says more follow. -->
+  <geometry name="wheel" bar="28" pitch="36" body="36" art="42" art_inset="4" art_pitch="50" art_body="50"
+            text_art="0" text_art_inset="0" lib_pitch="36" lib_body="36" lib_art="0" lib_inset="0"
+            title24_y="6" title_y="8" meta_y="10" count_y="10" art_title24_y="4" art_meta_y="30"
+            song_pitch="50" song_body="50" song_title24_y="4" song_meta_y="30" home_row="36"
+            set_row="36" set_top="0" set_rows="7" set_icon="0" stream_row="52"
+            stock_row="36" stock_body="36" stock_title_y="8" stock_title_h="20" text_x="20" list_end="252"
+            crown_left="162" crown_right="213" crown_bare="1" np_reflect="18" batt_w="24" batt_h="12"/>
+  <geometry set="wheel"/>
+  <colorScheme accent="cobalt" fill="#2d78dd"/>
+  <view name="playing"><element name="art" square="1"/></view>
+  <view name="list">
+    <element name="row" title_px="20" meta_px="14" text_end="340" tall_px="19"/>
+    <element name="art" x="20" text_x="76" text_end="332" every="0"/>
+    <element name="chin" top="292"/>
+    <element name="chevron" flat="1"/>
+    <element name="scrollbar" w="4" right="3" top="62" bottom="258" min="18" thumb="#8f98a8"/>
+  </view>
+  <view name="home">
+    <element name="pane" stops="#63717b 0, #63717b 100" icon_x="43" icon_y="67" note_x="40" note_y="57"
+             count_y="185" count_w="182" count_px="17"/>
+    <element name="folder" hidden="1"/>
+  </view>
+  <!-- Cover Flow stands and turns as Tether's does, its covers square -->
+  <view name="coverflow">
+    <element name="shelf" eye="256" tilt="90" x1="128" xs="35" z1="77" zs="0" horizon="64" swing="2"
+             arch_at="8" arch_full="16" arch_span="500" arch_in="100" arch_out="62" arch_tau="56"
+             thumb="1" ticks_turn="36" ticks_album="7" fast_at="23" fast_full="90" top_speed="20" track="30"
+             snap="25" spin="130" far_left="250" detent="80" hold_ms="5000" stop_ms="60" stop_left="60" rate_up="120"
+             rate_down="50" back="50" dead="1" contact_ms="40" aim_snap="30" lead_from="25" lead_full="100" lead_ms="45"
+             row_shift="20" row_from="100" row_full="300" row_shrink="8" row_flat="200" row_out="33" row_edge="160"
+             row_width="40" row_key="72" jump_ms="700" jump_ticks="5" jump_at="32" jump_pace="140"
+             big_jump_at="75" big_jump_ms="240" enter_albums="8" slide_ms="160" fold_near="50"/>
+  </view>
+  <view name="dialog"><element name="toast" y="4" px="13" w="236" pill="24"/><element name="hold" sheet="1"/></view>
+  <!-- The looks, in the picker's order; the first is the default. The Q2 saves a look by its place here: add new ones
+       at the end.
+       header: gloss, flat or lcd (a line under the title, no ground); home: split (menu and cover) or list; bg, text:
+       the page; sel: the selection, one colour or its top and bottom; bar: the title bar's; progress: the played part;
+       track: the rest of it; divider: the line between rows, none without it; battery: green reads as the glossy cell;
+       reflect: Now Playing's cover on a mirror; corner: its corners' radius; font: sans or mono.
+       lcd="1": the finished screen is reduced to the shades from text to bg (bg's two colours: its top and bottom)
+       under a pixel grid (nightshift.c), so every colour of the look comes from those two.
+       <dark>: what Dark Mode changes; without one, theme.py DARK. extends: another look with these changes. -->
+  <look id="classic" name="Classic" header="gloss" home="split" bg="#ffffff" text="#111111" sel="#71b4fa #2d78dd"
+        sel_text="#ffffff" bar="#ffffff #c4cad2" bar_text="#111111" bar_line="#7e8690" track="#d9dde3"
+        battery="#5bc236" reflect="1"/>
+  <look id="video" name="Video" header="gloss" home="list" bg="#ffffff" text="#010101" sel="#5da7f2 #1a63c6"
+        sel_text="#ffffff" bar="#f7f7f7 #b9c0c9" bar_text="#010101" bar_line="#6e7782" track="#d2d7de"
+        divider="#eceff2" battery="#5bc236"/>
+  <look id="slim" name="Slim" header="gloss" home="list" bg="#ffffff" text="#111111" sel="#5f9de3 #2569bd"
+        sel_text="#ffffff" bar="#ffffff #e2e3e6" bar_text="#111111" bar_line="#bdbdbd" progress="#2f7fd8"
+        track="#e2e2e2" divider="#ededed" battery="#5bc236" corner="4"/>
+  <look id="compact" name="Compact" header="flat" home="list" bg="#f7f8fa" text="#1b1d21" sel="#5c636d #3a4048"
+        sel_text="#ffffff" bar="#e8ebef #d6dbe2" bar_text="#1b1d21" bar_line="#a9b0ba" progress="#3a4048"
+        track="#d6dbe2" battery="#1b1d21" corner="6"/>
+  <look id="mono" name="Monochrome" lcd="1" home="list" font="mono" bg="#bcc7b1 #a8b49d" text="#1c2217">
+    <dark bg="#0b140e #08100b" text="#8fe07a"/>
+  </look>
+  <look id="mono-blue" name="Monochrome Blue" extends="mono" bg="#a9c9dd #8fb4cc" text="#0e1c29">
+    <dark bg="#08121c #060e16" text="#8cc8f2"/>
+  </look>
+  <look id="mono-grey" name="Monochrome Grey" extends="mono" bg="#c9ccc7 #b5b9b3" text="#1e1f1d">
+    <dark bg="#111312 #0c0e0d" text="#d8dcd6"/>
+  </look>
+  <look id="mono-amber" name="Monochrome Amber" extends="mono" bg="#e2b466 #cf9f50" text="#2a1a06">
+    <dark bg="#160d03 #100902" text="#ffb347"/>
+  </look>
+  <look id="scroll" name="Scroll Wheel" extends="mono" bg="#c3cbbe #aeb8a9" text="#1b2117">
+    <dark bg="#0f130e #0b0e0a" text="#cfe0c8"/>
+  </look>
+  <look id="buttons" name="Lit Buttons" extends="mono" bg="#c9d3d6 #b3bec2" text="#1b2117">
+    <dark bg="#0b1114 #080d10" text="#bfd3da"/>
+  </look>
+</theme>

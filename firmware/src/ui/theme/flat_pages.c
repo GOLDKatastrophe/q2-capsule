@@ -30,8 +30,8 @@ static void slider_switch(canvas_t *canvas, widget_t *sw) {
     unsigned off[32], on[32];
     wide_text(off, 32, tr("Off"));
     wide_text(on, 32, tr("On"));
-    unsigned lit = flat_on(), ink = 0xff000000u | FLAT_INK;
-    unsigned over = bright_tone(lit) ? 0xff000000u | FLAT_DARK : 0xffffffffu;
+    unsigned lit = flat_lit(), ink = 0xff000000u | FLAT_INK;
+    unsigned over = 0xff000000u | flat_over();
     rect_t track = { 128, 32, 120, 36 }, left = { 128, 32, 60, 36 }, right = { 188, 32, 60, 36 };
     const char *image = widget_get_prop_str(sw, "image", "");
     /* stock's two names, switch_on and switch_off, first differ at [8] */
@@ -56,7 +56,7 @@ void slider_paint(widget_t *w, canvas_t *canvas) {
         sw = st.slider_sw = widget_lookup(w, "img_bootswitch", 1);
     bar_rect(canvas, RGBA(0), 0, 0, 375, 294);
     if (sw && widget_get_visible(sw)) slider_switch(canvas, sw);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 /* ringnav_paint, after stock's slider: flat_bar's on its rows 17 to 52, its fill never less than
  * its own round end: Brightness's suns, the volumes' speakers, none on Balance, Crossfade and the
@@ -71,7 +71,7 @@ void slider_scrub(widget_t *w, canvas_t *canvas) {
                     : BAR_PLAIN;
     rect_t r = { 0, 17, ww, 36 };
     flat_bar(w, canvas, &r, 36 + slider_part(w, ww - 36), FLAT_REST, marks);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The message screens, over stock's two windows: Update Library's dialog (full-screen, so it paints
@@ -214,7 +214,7 @@ void msg_paint(widget_t *w, canvas_t *canvas) {
     tk_snprintf(name, sizeof name, FLAT_ART "msg_%s_d", scan ? "note" : "usb");
     paint_art(w, canvas, name, 145, top - dy);
     if (scan) {
-        unsigned on = flat_on();
+        unsigned on = flat_lit();
         rect_t cancel = { 127, 248, 121, 36 },
                bar = { MSG_FLAT_X, MSG_FLAT_Y, MSG_FLAT_W, MSG_FLAT_H };
         msg_text(cp.msg_btn, FLAT_INK, INK_BUTTON);
@@ -225,5 +225,5 @@ void msg_paint(widget_t *w, canvas_t *canvas) {
         }
         round_fill(canvas, &cancel, FLAT_REST, 18);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

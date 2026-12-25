@@ -92,6 +92,7 @@ void clock_show(void) {
     int ok = tm && tm[0] >= 0 && tm[0] < 61 && tm[1] >= 0 && tm[1] < 60 && tm[2] >= 0 && tm[2] < 24;
     int full = st.clock_full = g_time24h_flag != 0;
     night_clock(ok && night_hour(tm));
+    look_clock(ok && night_hour(tm));
     st.clock_timer = timer_add(clock_due, (void *)0, ok ? (60u - (unsigned)tm[0]) * 1000u : 60000u);
     unsigned key = ok ? ((unsigned)(tm[2] * 60 + tm[1]) + 1) | (unsigned)full << 11
                       : ~0u; /* 0 before the first */
@@ -376,7 +377,7 @@ void paint_clock(widget_t *w, canvas_t *canvas, int x, int y, int size, const ch
         }
         clock_fill(canvas, pts, k, c->rgb);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 /* UTF-8 text in a final colour. */
 static void time_text(canvas_t *canvas, const char *s, const rect_t *r, unsigned px, unsigned rgb,
@@ -414,7 +415,7 @@ void time_paint(widget_t *w, canvas_t *canvas) {
     int time = tf.slide && widget_get_prop_int(tf.slide, "value", 0) == 1;
     int at = field_on_page(widget_get_prop_int(w, "_edit_field", 0), time);
     int hour = time_value(3), minute = time_value(4);
-    unsigned on = flat_on(), over = bright_tone(on) ? FLAT_DARK : 0xffffff;
+    unsigned on = flat_lit(), over = flat_over();
     const time_row_t *row = time_row(time);
     char b[6];
     bar_rect(canvas, RGBA(0), 0, 0, 375, 294);
@@ -441,5 +442,5 @@ void time_paint(widget_t *w, canvas_t *canvas) {
     }
     fill_box(canvas, &pill, RGBA(FLAT_REST), 18);
     time_text(canvas, tr("Save"), &pill, CONFIRM_FLAT_PX, FLAT_INK, 255);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

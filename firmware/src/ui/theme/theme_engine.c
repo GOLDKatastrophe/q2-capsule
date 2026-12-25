@@ -68,6 +68,7 @@ __attribute__((noinline)) static void settings_read(void) {
         *setting_values[i] = config_value("IPOD", setting_keys[i], i ? 2 : SHORTCUT_NONE + 1,
                                           i ? 0 : SHORTCUT_DEFAULT);
     st.settings_read = 1;
+    look_read();
 }
 int accent(void) {
     if (!st.settings_read) settings_read();
@@ -75,7 +76,7 @@ int accent(void) {
 }
 const theme_t *theme(void) {
     accent();
-    return &tether_theme;
+    return LOOK_N ? look_theme() : &tether_theme;
 }
 const scheme_t *scheme(void) { return theme()->scheme; }
 /* Shortcut with no key (or a value this build does not know: an old build's card app, 0 or 10, or
@@ -127,7 +128,9 @@ int home_shortcut_open(void *ctx, event_t *event) {
                                      (void *)(long)(s == 1 ? 0xf004 : 0xf00a));
 }
 /* The accent's tone: a column of its ACCENTS row (TONE_LIGHT, TONE_RED, ...). */
-unsigned accent_tone(int tone) { return scheme()->tones[tone]; }
+unsigned accent_tone(int tone) { /* a look's accent is its selection, but on the black pages */
+    return tone == TONE_RED && theme()->sel_stops.n && paper_on() ? flat_lit() : scheme()->tones[tone];
+}
 
 /* A color_t (bytes r, g, b, a) that is stock red blended with a neutral, t * red + k * white per
  * channel within RED_TOLERANCE, becomes the same blend of one of the accent's tones (TONE_RED for

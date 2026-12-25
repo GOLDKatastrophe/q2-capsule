@@ -537,7 +537,7 @@ void podcasts_paint(widget_t *w, canvas_t *canvas) {
         card_paint(canvas);
     else
         episode_paint(w, i - 1, canvas);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* queue_menu.c's hold on page: the open show's episodes, as its rows list them; else 0 */

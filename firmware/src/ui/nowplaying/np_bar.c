@@ -172,6 +172,6 @@ void np_theme(void) {
         widget_set_prop_int(st.np_slider, radius[i], h / 2);
     if (st.np_slider) widget_set_prop_int(st.np_slider, "bar_size", h);
     if (glyph) widget_set_opacity(glyph, 0);
-    if (st.np_album) widget_set_opacity(st.np_album, 0);
+    if (st.np_album && !T->bar_fill.n) widget_set_opacity(st.np_album, 0);
     np_marks_page(st.np_win); /* the flat look's marks, as the page opens */
 }

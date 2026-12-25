@@ -564,7 +564,7 @@ int glance_paint(widget_t *w, canvas_t *canvas) {
         canvas_set_fill_color(canvas, a); /* black */
         canvas_fill_rect(canvas, 0, 0, GL_W, GL_H);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
     return 1;
 }
 

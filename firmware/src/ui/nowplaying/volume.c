@@ -70,7 +70,7 @@ void vol_paint(widget_t *top, canvas_t *canvas) {
     unsigned fill = (unsigned)I(lcd, LCD_FILL_COLOR);
     if (np) {
         np_column_volume(top, canvas, &area, level, max);
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
         return;
     }
     rect_t track = { area.x + 40, area.y + area.h / 2 - 2, area.w - 92, 4 }, on = track;
@@ -82,5 +82,5 @@ void vol_paint(widget_t *top, canvas_t *canvas) {
     limit_mark(canvas, RGBA(0xffffff), track.x, track.w, track.y + track.h, max);
     paint_art(top, canvas, FLAT_ART "spk_quiet", area.x + 16, area.y + 17);
     paint_art(top, canvas, FLAT_ART "spk_loud", area.x + area.w - 38, area.y + 17);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

@@ -231,6 +231,7 @@ static void np_art_load(unsigned key, const char *file) {
     image_base_set_image(st.np_cover, file);
     widget_invalidate_force(st.np_cover, (void *)0);
     np_ground(file);
+    reflection_load(file);
 }
 void np_art_poll(void) {
     const char *file;

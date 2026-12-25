@@ -438,11 +438,11 @@ void edit_paint(widget_t *w, canvas_t *canvas) {
         while (text && k < 16 && text[k]) ++k;
         fill_box(canvas, &r, RGBA(MINIMAL_FILL), SEL_RADIUS);
         draw_centred(canvas, text, k, &r, EDIT_OK_PX, RGBA(0x171717));
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
         return;
     }
     unsigned old = (unsigned)I(P(canvas, CANVAS_LCD), LCD_STROKE_COLOR);
     rect_t r = { 0, 0, ww, wh };
     frame_box(canvas, &r, 0xffffffff, SEL_RADIUS);
-    canvas_set_stroke_color(canvas, old);
+    stock_canvas_set_stroke_color(canvas, old);
 }

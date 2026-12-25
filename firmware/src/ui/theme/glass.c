@@ -145,6 +145,12 @@ void glass_chin(widget_t *w, canvas_t *canvas) {
     if (!w || w != gl.w) return;
     gl.w = (void *)0;
     canvas_set_clip_rect(canvas, gl.old);
+    if (theme()->bar_fill.n) { /* Classic: the `v` alone, where the foot is still wide */
+        if (gl.next && P(canvas, CANVAS_LCD))
+            paint_art(w, canvas, FLAT_ART "chin_down", (375 - CHIN_DOWN) / 2 - I(canvas, CANVAS_X),
+                      theme()->chin_top - I(canvas, CANVAS_Y));
+        return;
+    }
     widget_t *label = chin_label(gl.next, 0);
     if (!label || !P(canvas, CANVAS_LCD)) return;
     unsigned s[96], n = 0;
@@ -168,7 +174,7 @@ void glass_chin(widget_t *w, canvas_t *canvas) {
     int r[4] = { pill.x + CHIN_PAD + CHIN_DOWN + CHIN_GAP, pill.y, tw, CHIN_H }; /* rect_t */
     final_text(canvas, (const char *)0, s, r, CHIN_PX,
                0xff000000u | (now ? accent_tone(TONE_RED) : chin_t2));
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The crown's sync mark's number, "42%", into s; its length */
@@ -215,7 +221,7 @@ void bar_crown_paint(widget_t *w, canvas_t *canvas) {
                      I(w, W_H) }; /* rect_t */
         if (n) final_text(canvas, (const char *)0, s, r, px, 0xff000000u | accent_tone(TONE_RED));
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The bare crown (Geometry.crown_bare): the bar's widgets off-screen, still stock's, and the bar
@@ -273,6 +279,7 @@ static int bar_kind(widget_t *page) {
 static unsigned bar_key(void) {
     int kind = bar_kind(page_under_dialogs());
     unsigned k = (unsigned)kind << 30;
+    if (theme()->bar_fill.n) return classic_bar_key(page_under_dialogs());
     if (kind == BAR_NP) k ^= np_paper ^ np_column_on() << 24;
     if (kind == BAR_HOME) k ^= home_pane_rgb();
     if (kind == BAR_PAGE && theme()->head_pill) { /* the pill's top: whose page, and its title */
@@ -424,7 +431,7 @@ void glass_head(canvas_t *canvas, widget_t *w, int cx, int y, unsigned ground, i
                                                    : (const char *)0;
         if (mode) paint_art(w, canvas, mode, rx, hy);
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* From ringnav_paint_bg: the bare crown's view_glass (tools/ipod.py crown), the bar's width and
@@ -445,6 +452,12 @@ void glass_bar(widget_t *bar, canvas_t *canvas) {
         return;
     if (clip[3] == h) gb.key = bar_key(), gb.head = head_key();
     canvas_set_clip_rect(canvas, clip);
+    if (theme()->bar_fill.n) {
+        classic_bar(canvas, page_under_dialogs(), I(bar, W_W), h);
+        canvas_set_clip_rect(canvas, old);
+        stock_canvas_set_fill_color(canvas, fill);
+        return;
+    }
     bar_rect(canvas, RGBA(kind == BAR_NP ? np_paper : 0), 0, 0, I(bar, W_W), h);
     if (kind == BAR_HOME)
         corners_fill(canvas, &pane_d, home_pane_rgb(), pane_radii);
@@ -455,5 +468,5 @@ void glass_bar(widget_t *bar, canvas_t *canvas) {
         if (page && list_head_window(page)) list_pill(bar, canvas, page);
     }
     canvas_set_clip_rect(canvas, old);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

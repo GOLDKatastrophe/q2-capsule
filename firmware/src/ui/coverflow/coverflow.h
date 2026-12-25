@@ -307,7 +307,6 @@ void *sorted(void);
 int coverflow_hit(int frac, int x, int y);
 int fx_slots(void);
 void fx_close(void);
-void *opaque_frame(int w, int h, int format);
 int fx_open(void);
 int art_url(char *url, unsigned a);
 int floor_div(int a, int b);

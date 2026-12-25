@@ -1021,7 +1021,7 @@ def play_mark(font):
     """U+25B6 drawn into font, a face without one: the mark before View Queue's playing title
     (navigation.c stock_row_style), which a row could otherwise only show in stock's face. A triangle on
     the middle of the capitals, 78% of their height, its left edge a pixel in at a Classic row's size."""
-    cap = font['OS/2'].sCapHeight
+    cap = getattr(font['OS/2'], 'sCapHeight', 0) or font['glyf']['H'].yMax
     x0, x1, y0, y1 = round(cap * .073), round(cap * .773), round(cap * .11), round(cap * .89)
     name, points = 'uni25B6', [(x0, y0), (x0, y1), (x1, (y0 + y1) // 2)]  # clockwise, as glyf's contours are
     def drawn(pen, points):
@@ -1075,8 +1075,14 @@ BOLD_TTF = 'release/assets/default/raw/fonts/bold.ttf'
 def bold_font():
     return subset_font(ROOT/'assets/fonts/LiberationSans-Bold.ttf', 'Q2 Pod Sans', 'BOLD_RANGES')
 
+# The mono looks' face (theme.xml look.font): DejaVu Sans Mono (the Bitstream Vera licence, assets/fonts), cut as the bold one
+MONO_TTF = 'release/assets/default/raw/fonts/mono.ttf'
+
+def mono_font():
+    return subset_font(ROOT/'assets/fonts/DejaVuSansMono.ttf', 'Q2 Mono Sans', 'MONO_RANGES')
+
 # OFL 2 asks each copy to hold its licence, and the subset's name table doesn't: this ships beside the font
-FONT_NOTICES = ('LiberationSans-OFL.txt',)
+FONT_NOTICES = ('LiberationSans-OFL.txt', 'DejaVuSansMono-LICENSE.txt')
 
 def relabel(data):
     """A strings/*.bin value replaced: after a u16 0 and a u16 pair count, a u32 offset to each key and
@@ -1713,7 +1719,7 @@ FLAGS = ['--target=mipsel-linux-gnu','-march=mips32r2','-mabi=32','-mfp64',
          '-Wshadow','-Wimplicit-int-conversion','-Wconditional-uninitialized','-Wmissing-variable-declarations',
          '-Wvla','-Wundef']
 # navigation.c and the files split out of it (src/ui/core/navigation.h), each its own object, linked in this order.
-NAVIGATION = ['navigation.c', 'carousel.c', 'list_paint.c', 'settings_pages.c', 'status_bar.c', 'now_playing.c', 'editors.c', 'page_paint.c', 'row_layout.c', 'library_pages.c', 'playback_hooks.c', 'input.c', 'theme_engine.c', 'playlists.c', 'flat_pages.c', 'home.c', 'np_bar.c', 'volume.c', 'system.c', 'usb_charge.c', 'tags.c', 'library_lists.c', 'durations.c', 'script.c', 'coverflow_position.c', 'ratings.c', 'scan_folders.c', 'folder_delete.c', 'battery.c', 'np_lyrics.c', 'quick_settings.c', 'quick_tiles.c', 'flat.c', 'clock.c', 'queue_menu.c', 'np_marks.c', 'rotate.c', 'side_seek.c', 'language.c', 'bidi_text.c', 'sleep_row.c', 'samplerate.c', 'shortcut_pick.c', 'home_menu.c', 'name_sort.c', 'list_head.c', 'album_page.c', 'np_column.c', 'podcasts.c', 'link_ui.c', 'link_journal.c', 'glass.c', 'hotspot_ui.c', 'update.c', 'sha256.c']
+NAVIGATION = ['navigation.c', 'carousel.c', 'list_paint.c', 'settings_pages.c', 'status_bar.c', 'now_playing.c', 'editors.c', 'page_paint.c', 'row_layout.c', 'library_pages.c', 'playback_hooks.c', 'input.c', 'theme_engine.c', 'playlists.c', 'flat_pages.c', 'home.c', 'np_bar.c', 'volume.c', 'system.c', 'usb_charge.c', 'tags.c', 'library_lists.c', 'durations.c', 'script.c', 'coverflow_position.c', 'ratings.c', 'scan_folders.c', 'folder_delete.c', 'battery.c', 'np_lyrics.c', 'quick_settings.c', 'quick_tiles.c', 'flat.c', 'clock.c', 'queue_menu.c', 'np_marks.c', 'rotate.c', 'side_seek.c', 'language.c', 'bidi_text.c', 'sleep_row.c', 'samplerate.c', 'shortcut_pick.c', 'home_menu.c', 'name_sort.c', 'list_head.c', 'album_page.c', 'np_column.c', 'podcasts.c', 'link_ui.c', 'link_journal.c', 'glass.c', 'classic.c', 'looks.c', 'hotspot_ui.c', 'update.c', 'sha256.c']
 
 def compile_payload(out):  # pragma: no mutate block
     """Compile and link the payload."""
@@ -1944,6 +1950,7 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
     syms = symbols(demo, symbol_table)
     syms.update(PRIVATE_FUNCTIONS)
     bold, bold_ranges = bold_font()
+    mono, mono_ranges = mono_font()
     for name in GLOBALS:
         check(re.search(rf'\b1\s+OBJECT\s+GLOBAL\s+DEFAULT\s+\d+\s+{name}$',
                         symbol_table, re.M), f'{name}: byte global size mismatch')
@@ -1953,7 +1960,7 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
     from theme import builtin, emit, geometry_sets
     tether = builtin()
     (out/'stock.h').write_text(stock_header({name: f'0x{syms[name]:x}u' for name in CONTEXT_DATA},
-                                            [bold_ranges, GLYPH_FALLBACK_MACRO], dev, channel, number))
+                                            [bold_ranges, mono_ranges, GLYPH_FALLBACK_MACRO], dev, channel, number))
     set_pages, redirects = {}, {}
     ui = 'release/assets/default/raw/ui/'
     for i, g in enumerate(geometry_sets(tether)[1:], 1):
@@ -2280,6 +2287,7 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
                                LINK: (HELPER_LIKE, compile_helper(out, cat, 'link', 'q2link', HELPER_LIBS[:1], ('link_core', 'sha256'))),
                                **hotspot_binaries(out),
                                BOLD_TTF: (FONT, bold),
+                               **({MONO_TTF: (FONT, mono)} if any(k['words']['font'] == 'mono' for k in tether['looks'].values()) else {}),
                                **{'release/assets/default/raw/fonts/' + n: ('etc/hosts', (ROOT/'assets/fonts'/n).read_bytes()) for n in FONT_NOTICES},
                                **({REMOTE: (HELPER_LIKE, compile_helper(out, cat, 'remote', 'q2remote', HELPER_LIBS[:1]))} if remote else {})}.items():
         stock = need(inode(p, like.encode()), f'Missing stock inode for {path}')

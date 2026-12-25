@@ -5,7 +5,8 @@
  * own language (docs/internals.md#themes, Scripts). */
 #include "ui/core/navigation.h"
 
-static const unsigned short bold_ranges[] = BOLD_RANGES, glyph_ranges[] = GLYPH_FALLBACK_RANGES;
+static const unsigned short bold_ranges[] = BOLD_RANGES, glyph_ranges[] = GLYPH_FALLBACK_RANGES,
+                            mono_ranges[] = MONO_RANGES;
 
 /* 1 iff c is in one of r's k / 2 first-last pairs. */
 static int in_ranges(unsigned c, const unsigned short *r, unsigned k) {
@@ -96,6 +97,10 @@ int ringnav_font_glyph(font_t *font, unsigned chr, unsigned size, void *glyph) {
             gf.font = gf.bytes ? font_stb_create("q2-font", gf.bytes) : (font_t *)0;
         }
         if (gf.font) font = gf.font;
+    } else if (font && theme()->look && theme()->look->mono &&
+               in_ranges(chr, mono_ranges, sizeof mono_ranges / sizeof *mono_ranges)) {
+        font_t *mono = font_manager_get_font(font_manager(), "mono", size); /* a look's */
+        if (mono) font = mono;
     } else if (font && subset_lacks(font, chr)) {
         font_t *stock = font_manager_get_font(font_manager(), "default", size);
         if (stock) font = stock;

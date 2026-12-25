@@ -74,6 +74,7 @@ class Geometry:
     text_x: int = 0  # list text's left edge, clear of the glass at the first row (0: stock's)
     list_end: int = 0  # the screen row under the bar where a selected row's scroll stops: below it the glass hides its text (0: stock's end)
     home_row: int = 39  # Home's and its Settings list's row height; Python only, no C reads it
+    np_reflect: int = 0  # Now Playing's cover this much smaller, its reflection under it (classic.c)
     np_flat: int = 0  # Now Playing as Tether's: a column the payload paints beside the cover, the bar under both (playing_flat)
     # Stock's own list pages (STOCK_ROWS, Lock Screen): their rows, its title's y and box, stock's at 78. The one rule to reverse them.
     stock_row: int = 78
@@ -176,7 +177,7 @@ def with_geometry(g):
         NP_TIME_X=max(MARGIN, corner_x(g.bar + NP_TIMES_Y + 1, 14)))
 
 
-GEOM_VALS = ('bar', 'set_row', 'set_icon', 'batt_w', 'batt_h', 'text_x', 'lib_art', 'list_end', 'stream_row', 'stock_row', 'head', 'crown_bare')  # Geometry fields the payload reads at run time (themes.inc geom_vals), not immediates
+GEOM_VALS = ('bar', 'set_row', 'set_icon', 'batt_w', 'batt_h', 'text_x', 'lib_art', 'list_end', 'stream_row', 'stock_row', 'head', 'crown_bare', 'np_reflect')  # Geometry fields the payload reads at run time (themes.inc geom_vals), not immediates
 
 
 def immediate_values(g=SET0):
@@ -666,7 +667,7 @@ def playing_page(root, g=SET0):
         'name': 'label_ipod_pos', 'style:normal:font_size': '16', 'style:normal:text_color': NP_GREY,
         'style:normal:text_align_h': 'left'}, []]
 
-    art_y, art = (NP_ART_Y, NP_ART)
+    art_y, art = (NP_ART_Y, NP_ART - g.np_reflect)
     text_x = NP_MARGIN + art + 12
     text_w = 375 - NP_MARGIN - text_x
     # Favourite centres beneath More; leave 6px between its target and shuffle/order. The row ends
@@ -1052,8 +1053,12 @@ def head_toolbar(root, g):
     A toolbar whose title stock makes as the page opens (Lock Screen's, the Sleep Timer's, Go to's) stays stock's, its page
     as it was: the header would sit under that title. So does Playlists', whose buttons playlists.c fills in."""
     nav = next(n for n in root[3] if n[2].get('name') == 'view_navbar')
-    if not g.head or not any(n[2].get('name') == 'scrlabel_title' for n in nav[3]):
+    if not any(n[2].get('name') == 'scrlabel_title' for n in nav[3]):
         return
+    if not g.head:  # a painted bar (crown_bare) names the page: a toolbar with nothing else on it goes
+        if not g.crown_bare or any(n[2].get('name') not in HEAD_DRAWS for n in nav[3]):
+            return
+        nav[2]['visible'] = nav[2]['enable'] = 'false'
     nav[1][3] = g.head
     for n in nav[3]:
         if n[2].get('name') in HEAD_DRAWS:

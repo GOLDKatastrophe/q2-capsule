@@ -111,5 +111,5 @@ void page_tabs_paint(widget_t *w, canvas_t *canvas) {
     if (widget_get_prop_int(w, "_tab", -1) < 0) return; /* no prop lookups for other widgets */
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     paint_strip(w, canvas);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

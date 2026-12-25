@@ -184,6 +184,7 @@ const char *bar_title_of(widget_t *win, widget_t **label) {
  * Home's art is also checked when Home is painted under another window. */
 int ringnav_paint_bg(widget_t *w, canvas_t *canvas) {
     st.paint_w = w;
+    if (w && P(w, W_PARENT) == window_manager()) paper_window(w);
     glass_clip(w, canvas);
     quick_fill(w);
     confirm_prompt(w, canvas);
@@ -223,7 +224,7 @@ int ringnav_paint_bg(widget_t *w, canvas_t *canvas) {
         unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
         canvas_set_fill_color(canvas, RGBA(BAR_COLOR));
         canvas_fill_rect(canvas, 0, 0, I(w, W_W), I(w, W_H));
-        canvas_set_fill_color(canvas, fill);
+        stock_canvas_set_fill_color(canvas, fill);
     }
     widget_t *top = window_manager_get_top_window(wm);
     /* Any painted window, not only the top one: Home slides back in from a snapshot. */
@@ -297,6 +298,10 @@ unsigned *ringnav_style_color(unsigned *color, void *style, const char *name, un
             *color = (*color & 0xff000000u) | (enabled ? 0xffffff : 0xaaaaaa);
         }
         int selected = selected_ink();
+        if (selected && T->sel_stops.n) { /* white on the band */
+            *color = (*color & 0xff000000u) | (RGBA(T->sel_ink) & 0xffffffu);
+            return color;
+        }
         if (selected && st.sel_home) {
             *color = (*color & 0xff000000u) | 0xffffff;
             return color;
@@ -304,7 +309,8 @@ unsigned *ringnav_style_color(unsigned *color, void *style, const char *name, un
         if (st.sel_home && st.sel_w) {
             for (widget_t *w = st.paint_w; w; w = P(w, W_PARENT))
                 if (w == st.sel_w) {
-                    *color = ((*color & 0xff000000u) | 0xaaaaaa);
+                    *color = (*color & 0xff000000u) | (T->sel_stops.n ? 0xffffff : 0xaaaaaa);
+                    *color = ui_ink(*color);
                     return color;
                 }
         }
@@ -315,7 +321,7 @@ unsigned *ringnav_style_color(unsigned *color, void *style, const char *name, un
     unsigned c = accent_map(*color, TONE_LIGHT);
     if (c != *color && name && tk_str_end_with(name, "text_color"))
         c = accent_map(*color, TONE_RED);
-    *color = c;
+    *color = ui_ink(c);
     return color;
 }
 
@@ -333,7 +339,7 @@ void *ringnav_style_gradient(void *style, const char *name, void *out) {
     int selected_bg = name && !tk_strcmp(name, "bg_color") && selected_ink();
     for (int i = 0; !own && g && g == out && i < I(g, 8) && i < 8; ++i)
         I(g, 0xc + 8 * i) =
-            selected_bg ? 0 : (int)accent_map((unsigned)I(g, 0xc + 8 * i), TONE_LIGHT);
+            selected_bg ? 0 : (int)ui_ink(accent_map((unsigned)I(g, 0xc + 8 * i), TONE_LIGHT));
     return g;
 }
 
@@ -379,7 +385,7 @@ int ringnav_image_add(void *manager, const char *name, void *bitmap) {
      * paths are stock's album/artist thumbnails, Folder view's (.downpic/fd*, its cover
      * thread's) and a playlist's row art (playlist_art.c, pl_ and plc_, the _s.jpg ones: Cover
      * Flow insets its covers' own corners); playing covers are rounded after scaling. */
-    if (format < 4 && name &&
+    if (format < 4 && name && !T->art_square &&
         (tk_str_start_with(name, "file:///mnt/mmc/.sldp/") ||
          tk_str_start_with(name, "file:///mnt/mmc/.downpic/fd") ||
          (tk_str_start_with(name, "file:///mnt/mmc/.coverflow/pl") &&
@@ -448,5 +454,7 @@ int ringnav_image_add(void *manager, const char *name, void *bitmap) {
             }
         bitmap_unlock_buffer(bitmap);
     }
+    for (s = name; s && *s && *s != '/' && *s != ':';) ++s;
+    if (format < 4 && s && !*s) paper_image(name, bitmap, at[format]);
     return stock_image_trampoline(manager, name, bitmap);
 }

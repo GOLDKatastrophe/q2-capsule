@@ -134,7 +134,7 @@ void quick_fill(widget_t *w) {
 void quick_page(widget_t *win, canvas_t *canvas) {
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     tiles_page(win, canvas, quick.pressed);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 /* ringnav_paint, after stock's slider, whose bar quick_fill cleared: the tiles' bar, in the
  * window's coordinates less the slider's. */
@@ -143,7 +143,7 @@ void quick_scrub(widget_t *w, canvas_t *canvas) {
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     void *view = P(w, W_PARENT);
     tiles_scrub(w, canvas, -I(view, W_X) - I(w, W_X), -I(view, W_Y) - I(w, W_Y));
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* Quick Settings' swipe up: a touch from the tiles' sliders (tiles_swipe_y) that has gone SLIDE_PX

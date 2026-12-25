@@ -1,8 +1,9 @@
-"""The built-in theme, Tether: assets/themes/tether/theme.xml in the Q2 theme XML, read, checked and written out
+"""The built-in theme, Tether: assets/themes/tether/theme.xml (or Q2_THEME's) in the Q2 theme XML, read, checked and written out
 as the payload's theme table (themes.inc)."""
 import dataclasses
 import json
 import math
+import os
 import re
 from typing import NoReturn
 from build import ROOT, check, need
@@ -102,6 +103,7 @@ SCHEMA = {k.path: k for k in (
     key('dialog.toast.pill', 'toast_pill', 'int', 40),  # the toast over the bar, which it hides: a capsule this high for one line, its lines 8 less apart; 0: the box
     key('bar.battery.px', 'batt_px', 'int', 24),  # the battery's number's px; 0: BATT_PX
     key('list.head.pill', 'head_pill', 'int', 40),  # list pages' header a pill this far from the screen's top, over the bar's strip (list_head.c list_pill); 0: under the bar
+    key('playing.art.square', 'art_square', 'bool'),  # covers keep their corners
     key('list.row.title_px', 'font_px[ROLE_TITLE]', 'int', 64),
     key('list.row.meta_px', 'font_px[ROLE_META]', 'int', 64),
     key('bar.title.font_size', 'font_px[ROLE_BAR]', 'int', 64),
@@ -146,7 +148,7 @@ def view_attr(path):
 
 ELEMENTS = {p.rpartition('.')[0] for p in SCHEMA if view_attr(p)}
 VIEWS = {e.partition('.')[0] for e in ELEMENTS}
-CHILDREN = {'theme': {'colorScheme', 'geometry', 'view'}, 'view': {'element'}}
+CHILDREN = {'theme': {'colorScheme', 'geometry', 'view', 'look'}, 'view': {'element'}, 'look': {'dark'}}
 # The numbers offsets.inc holds: C field -> its expression over O.
 CF_ROLES = {'cf.top': 'CF_TOP',
             'cf.bright1': 'CF_BRIGHT1', 'cf.bright2': 'CF_BRIGHT2', 'cf.reflect': 'CF_REFLECT',
@@ -204,6 +206,7 @@ GEOM_RANGES = {
     'batt_h': (1, lambda g: g.bar - 2),  # inside the bar, clear of its line row
     'text_x': (0, 60),  # the glass rule stays test/build.py's
     'list_end': (0, lambda g: 320 - g.bar),  # ... and list_end's, inside the window
+    'np_reflect': (0, 40),  # Now Playing's cover this much smaller, for its reflection
     'np_flat': (0, 1),  # Now Playing as Tether's (tools/ipod.py playing_flat)
     'home_row': (28, lambda g: (320 - g.bar - O['HOME_TOP']) // 7),  # seven Home rows under HOME_TOP fit the client
     'stock_row': (28, 78),
@@ -427,6 +430,137 @@ def value(node, path, text):
     return ranged(node, k, v)
 
 
+# A <look>'s attributes (assets/themes/wheel/theme.xml says what each is): the page's, which <dark> can change too, and the rest
+PAGE_COLOURS = {'bg': 2, 'text': 1, 'sel': 2, 'sel_text': 1, 'bar': 2, 'bar_text': 1, 'bar_line': 1, 'progress': 1, 'track': 1,
+                'divider': 1, 'battery': 1}  # -> how many colours it takes at most
+LOOK_WORDS = {'header': ('gloss', 'flat', 'lcd'), 'home': ('split', 'list'), 'font': ('sans', 'mono'), 'lcd': ('0', '1'), 'reflect': ('0', '1')}
+# Dark Mode's page for a look with no <dark>; its selection stays
+DARK = {'bg': (0x141416,), 'text': (0xf2f2f7,), 'bar': (0x2c2c30, 0x1c1c1f), 'bar_text': (0xf2f2f7,), 'bar_line': (0x010101,),
+        'track': (0x3a3a3f,), 'divider': (0x26262a,)}
+LOOK_MAX = 32  # looks.c's config value
+
+
+def luminance(c):
+    """WCAG's relative luminance of 0xRRGGBB, 0 to 1."""
+    v = [(c >> s & 255) / 255 for s in (16, 8, 0)]
+    return sum(k * (x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4) for k, x in zip((.2126, .7152, .0722), v))
+
+
+def contrast(a, b):
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+def look_colours(node, keys):
+    """node's colour attributes, each a tuple of 0xRRGGBB."""
+    found = {}
+    for k in keys:
+        if k in node.attrs:
+            cs = node.attrs[k].split(' ')
+            if len(cs) > PAGE_COLOURS[k] or not all(re.fullmatch('#[0-9a-fA-F]{6}', c) for c in cs):
+                fail(node.file, node.line, f'{node.tag}.{k}: expected {" or ".join(["#rrggbb", "two of them"][:PAGE_COLOURS[k]])}')
+            if '#000000' in cs:
+                fail(node.file, node.line, f'{node.tag}.{k}: #000000 reads as unset; use #010101')
+            found[k] = tuple(int(c[1:], 16) for c in cs)
+    return found
+
+
+def look(node, looks):
+    """One <look> into looks, id -> dict(name, words, corner, light, dark)."""
+    def err(message) -> NoReturn: fail(node.file, node.line, message)
+    a = node.attrs
+    for k in a:
+        if k not in ('id', 'name', 'extends', 'corner', *LOOK_WORDS, *PAGE_COLOURS):
+            err(f'unknown key look.{k}')
+    if not re.fullmatch('[a-z][a-z0-9-]{0,23}', a.get('id', '')) or a['id'] in looks:
+        err('look.id: expected its own [a-z][a-z0-9-]*')
+    if not 0 < len(a.get('name', '').encode()) <= 32:
+        err('look.name: expected 1..32 bytes')
+    if 'extends' in a and a['extends'] not in looks:
+        err(f'look.extends: no look "{a["extends"]}" above')
+    if len(looks) == LOOK_MAX:
+        err(f'more than {LOOK_MAX} looks')
+    base = looks.get(a.get('extends'), dict(words=dict(header='flat', home='split', font='sans', lcd='0', reflect='0'), corner=0, light={}, dark={}))
+    words = dict(base['words'])
+    for k, names in LOOK_WORDS.items():
+        if k in a:
+            if a[k] not in names:
+                err(f'look.{k}: {a[k]} is not one of {", ".join(names)}')
+            words[k] = a[k]
+    corner = a.get('corner', str(base['corner']))
+    if not re.fullmatch('[0-9]{1,2}', corner) or int(corner) > 40:
+        err('look.corner: expected 0..40')
+    if len(node.children) > 1:
+        err('one <dark>')
+    dark = dict(base['dark'])
+    for d in node.children:
+        for k in d.attrs:
+            if k not in PAGE_COLOURS:
+                fail(d.file, d.line, f'unknown key dark.{k}')
+        dark |= look_colours(d, PAGE_COLOURS)
+    found = dict(name=a['name'], words=words, corner=int(corner), light=base['light'] | look_colours(node, PAGE_COLOURS), dark=dark)
+    lcd = words['lcd'] == '1'
+    for which, page in (('', found['light']), ('dark ', look_dark(found))):
+        for k in ('bg', 'text') if lcd else ('bg', 'text', 'sel', 'sel_text', 'bar', 'bar_text', 'bar_line', 'track', 'battery'):
+            if k not in page:
+                err(f'{which}look {a["id"]} has no {k}')
+        pairs = [('text', 'bg')] + [('sel_text', 'sel'), ('bar_text', 'bar')] * (not lcd)
+        for fg, bg in pairs:  # each text on the worst of its ground: large text's 3:1, but a gloss's bright top
+            worst = contrast(page[fg][0], page[bg][-1])
+            if worst < 3:
+                err(f'{which}look {a["id"]}: {fg} on {bg} is {worst:.1f}:1, under 3:1')
+    looks[a['id']] = found
+
+
+def look_dark(k):
+    """Look k's page in Dark Mode: its own <dark>, or DARK, where a selection or a battery the ground hides turns to the text's colour."""
+    if k['dark']:
+        return k['light'] | k['dark']
+    page = k['light'] | {n: v for n, v in DARK.items() if n != 'divider' or n in k['light']}
+    if 'sel' in page and contrast(page['sel'][-1], page['bg'][-1]) < 2:
+        page |= {'sel': page['text'], 'sel_text': page['bg'][:1]}
+    for n in ('progress', 'battery'):
+        if n in page and contrast(page[n][0], page['bg'][-1]) < 2:
+            page[n] = page['text']
+    return page
+
+
+def blend(a, b, k):
+    return sum(round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s for s in (16, 8, 0))
+
+
+def look_page(k, dark):
+    """A look_page_t initialiser (theme.h): k's page by day, or in Dark Mode."""
+    page, lcd = look_dark(k) if dark else k['light'], k['words']['lcd'] == '1'
+    lo = hi = (0, 0)
+    if lcd:  # drawn black on white (dark: white on black); the filter gives both their colours
+        ground, text = (page['bg'][0], page['bg'][-1]), page['text'] * 2
+        lo, hi = (ground, text) if dark else (text, ground)
+        w, b = (0x010101,), (0xffffff,)
+        if not dark: w, b = b, w
+        page = dict(bg=w, text=b, sel=b, sel_text=w, bar=w, bar_text=b, bar_line=b, progress=b, track=w, battery=b)
+    gloss = not lcd and k['words']['header'] == 'gloss'
+    def flat(c): return stops_c(((0, c[0]), (100, c[-1])))
+    def glossy(c, mid, past): return stops_c(((0, c[0]), (48, blend(c[0], c[-1], mid)), (52, blend(c[0], c[-1], past)), (100, c[-1])))
+    # classic.c flip leaves the selection's own colours: none may be the black or white it turns into paper and ink
+    own = {0: 0x020202, 0xffffff: 0xfefefe}
+    page |= {n: tuple(own.get(c, c) for c in page[n]) for n in ('sel', 'sel_text')}
+    sel = glossy(page['sel'], .5, .73) if gloss and len(page['sel']) > 1 else flat(page['sel'])
+    fields = dict(paper=page['bg'][0], ink=page['text'][0], sel_ink=page['sel_text'][0], bar_ink=page['bar_text'][0], bar_line=page['bar_line'][0],
+                  divider=page.get('divider', (0,))[0], track=page['track'][0], battery=page['battery'][0], sel=sel,
+                  bar=glossy(page['bar'], .29, .58) if gloss else flat(page['bar']),
+                  progress=flat(page['progress']) if 'progress' in page else sel,
+                  lcd_lo='{%d, %d}' % lo, lcd_hi='{%d, %d}' % hi, light=int(luminance(page['bg'][0]) > .4), gloss=int(gloss))
+    return '{' + ', '.join(f'.{n} = {v}' for n, v in fields.items()) + '}'
+
+
+def look_c(k):
+    """A look_t initialiser."""
+    w = k['words']
+    return (f'{{ .name = {json.dumps(k["name"])}, .page = {{ {look_page(k, 0)}, {look_page(k, 1)} }}, .lcd = {w["lcd"]}, .mono = {int(w["font"] == "mono")}, '
+            f'.home_list = {int(w["home"] == "list")}, .reflect = {w["reflect"]}, .corner = {k["corner"]} }}')
+
+
 def resolve(root):
     """C field -> value for the theme: the defaults, then its body, then ROLE_MACROS."""
     def err(node, message): fail(node.file, node.line, message)
@@ -441,7 +575,7 @@ def resolve(root):
         err(root, 'name: expected 1..48 bytes, no control characters')
     check_tags(root)
     t = {k.field: k.default for k in SCHEMA.values()}
-    t.update(id=tid, name=a['name'], line=root.line, geoms={}, accent=None)
+    t.update(id=tid, name=a['name'], line=root.line, geoms={}, accent=None, looks={})
     for c in root.children:
         if c.tag == 'colorScheme':
             if t['accent'] is not None:
@@ -464,6 +598,8 @@ def resolve(root):
                 if text not in sets(t):
                     err(c, f'unknown geometry set "{text}"')
                 t['geom_set'] = text
+        elif c.tag == 'look':
+            look(c, t['looks'])
         else:  # view
             v = c.attrs.get('name', '')
             if v not in VIEWS:
@@ -503,6 +639,8 @@ def validate(t, name):
             err('list.scrollbar: no min')
         if not t['sb_thumb']:
             err('list.scrollbar: no thumb colour')
+    if t['looks'] and not geometry(t).crown_bare:
+        err('a look needs a set with crown_bare: the bar is painted')
     g = geometry(t)  # the flat page's column, marks and card are painted (np_column.c) over the labels its set lays out
     if bool(g.np_flat) != bool(t['np_column']):
         err(f"set {g.name}'s np_flat needs playing.column.flat, and that key the set")
@@ -568,7 +706,11 @@ def validate(t, name):
             err(f"page.rows.{box}: {h} is shorter than its {t[f'font_px[{role}]']} px font")
 
 
-def builtin(path=ROOT/'assets/themes/tether/theme.xml'):
+# The built-in theme's folder: Tether's unless Q2_THEME names another (dev/build-firmware.sh passes it on)
+BUILTIN = ROOT/'assets/themes'/os.environ.get('Q2_THEME', 'tether')/'theme.xml'
+
+
+def builtin(path=BUILTIN):
     """The theme at path, resolved and validated."""
     n = load(path)
     t = resolve(n)
@@ -613,6 +755,8 @@ def emit(t, out, redirects={}):
               *((k.field, t[k.field]) for k in SCHEMA.values() if k.cls == 'open'),
               ('geom', sets.index(geometry(t))), *motion_fields(t)]
     lines += ['const theme_t tether_theme = {', *(f'    .{k} = {v},' for k, v in fields), '};']
+    lines += [f'#define LOOK_N {len(t["looks"])}',
+              'const look_t looks[] = {' + (',\n    '.join(look_c(k) for k in t['looks'].values()) or '{0}') + '};']
     for name, bits in redirects.items():
         check(not bits & 1, f'{name}: SET0 never redirects')
         check(len(name) + 1 + max(len(g.name) for g in sets) < 64, f'{name}: its set path exceeds ringnav_ui_load\'s 64 bytes')

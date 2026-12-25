@@ -279,7 +279,7 @@ void np_column_paint(widget_t *w, canvas_t *canvas) {
             if (!nc.timer) nc.timer = timer_add(col_due, (void *)0, 0);
         }
     }
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* Paused (status 3): np_sync asks before each paint (np_column_poll); a change paints the page

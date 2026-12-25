@@ -323,5 +323,5 @@ void album_paint(widget_t *w, canvas_t *canvas) {
         card_paint(canvas);
     else
         row_paint(w, canvas);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }

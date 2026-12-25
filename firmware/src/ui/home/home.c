@@ -36,8 +36,22 @@ static void library_look(widget_t *view) {
         widget_t *button = widget_count_children(row) ? widget_get_child(row, 0) : (void *)0;
         for (unsigned j = 0, k = button ? widget_count_children(button) : 0; j < k; ++j) {
             widget_t *c = widget_get_child(button, j);
-            if (tk_strcmp(widget_get_type(c), "hscroll_label")) continue;
+            if (tk_strcmp(widget_get_type(c), "hscroll_label")) {
+                /* a set with no Library icons: its rows are text (classic.c) */
+                if (!geom_val(V_LIB_ART) &&
+                    tk_str_start_with(widget_get_prop_str(c, "image", ""), "local_"))
+                    widget_set_visible(c, 0, 0);
+                else if (!geom_val(V_LIB_ART)) /* its `>`, where every list's is */
+                    widget_move_resize(c, 375 - FLAT_CHEVRON_END - 25, 0, 50, I(button, W_H));
+                continue;
+            }
             theme_font(c, ROLE_TITLE, FONT_ROW);
+            if (!geom_val(V_LIB_ART)) {
+                int x = geom_val(V_TEXT_X);
+                widget_move_resize(button, 0, I(button, W_Y), 375, I(button, W_H));
+                widget_move_resize(c, x, I(c, W_Y), 330 - x, I(c, W_H));
+                continue; /* the `>` comes after it */
+            }
             break;
         }
     }
@@ -111,7 +125,7 @@ void library_count_paint(widget_t *w, canvas_t *canvas) {
     int r[4] = { end - cw, 0, cw, I(w, W_H) }; /* rect_t */
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     final_text(canvas, (const char *)0, s, r, LIB_COUNT_PX, 0xff000000u | FLAT_QUIET);
-    canvas_set_fill_color(canvas, fill);
+    stock_canvas_set_fill_color(canvas, fill);
 }
 
 /* The Library: one Shuffle row opening its menu, browsing, the user's own

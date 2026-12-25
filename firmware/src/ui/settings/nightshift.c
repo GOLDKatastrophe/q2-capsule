@@ -17,10 +17,17 @@
  * of 0xf5-0xf8 in the shipped art and no payload colour has it. A shadow of the frame would close
  * it, at 480 KB and a compare a pixel. Off puts stock's end_frame back, so nothing runs per frame;
  * the lcd is found again on the next paint after On. The setting is read at boot (playback.c
- * ringnav_bootmode), so a paint reads none. */
+ * ringnav_bootmode), so a paint reads none.
+ *
+ * An lcd look (looks.c) shows through the same hook: each new pixel is reduced to its brightness and
+ * takes that shade from the look's black to its white, a little darker on the pixel grid's lines;
+ * Night Shift then warms those two. */
 #include "stock/demo/offsets.inc"
 #include "common/peq.h"
 #include "stock.h"
+
+void lcd_changed(void); /* navigation.h */
+unsigned mix(unsigned from, unsigned to, int j, int n); /* theme_engine.c */
 
 #define NS_DONE 0xf7u
 
@@ -35,6 +42,10 @@ static const unsigned char ns_blue[] = { 14,  27,  39,  50,  61,  70,  79,  87, 
 _Static_assert(sizeof ns_green == (NS_COOL - NS_WARM) / NS_STEP + 1, "a scale per step");
 _Static_assert(sizeof ns_blue == sizeof ns_green, "a blue per green");
 
+#define GRID 3   /* px between the grid's lines */
+#define BANDS 8  /* the page's top to foot, each its own shades */
+static unsigned shade[2][BANDS][256] __attribute__((section(".scratch"))); /* [1]: on a line */
+static int shades_built __attribute__((section(".scratch")));
 static struct {
     int read, on, kelvin, built; /* on: 0 Off, 1 On, 2 Auto; built: the kelvin g and b are for */
     int dark;                    /* Auto's hours now (clock_night) */
@@ -57,6 +68,7 @@ static void settings(void) {
 }
 /* Whether the screen is warmed now: On, or Auto in its hours. */
 static int lit(void) { return ns.on == 1 || (ns.on == 2 && ns.dark); }
+static int lcd_look(void) { return theme()->look && theme()->look->lcd; }
 int night_on(void) {
     settings();
     return ns.on;
@@ -64,6 +76,25 @@ int night_on(void) {
 int night_kelvin(void) {
     settings();
     return ns.kelvin;
+}
+
+/* 0xRRGGBB, warmed while Night Shift is lit, k of 256 as bright, as the frame holds it */
+static unsigned frame_rgb(unsigned c, int k) {
+    unsigned r = (unsigned)((int)(c >> 16 & 255) * k) >> 8, g = (unsigned)((int)(c >> 8 & 255) * k) >> 8,
+             b = (unsigned)((int)(c & 255) * k) >> 8;
+    return NS_DONE << 24 | r << 16 | (lit() ? ns.g[g] << 8 | ns.b[b] : g << 8 | b);
+}
+static void shades(void) {
+    const look_page_t *p = theme()->page;
+    for (int y = 0; y < BANDS; ++y) {
+        unsigned lo = mix(p->lcd_lo[0], p->lcd_lo[1], y, BANDS - 1),
+                 hi = mix(p->lcd_hi[0], p->lcd_hi[1], y, BANDS - 1);
+        for (int v = 0; v < 256; ++v) {
+            unsigned c = mix(lo, hi, v, 255);
+            shade[0][y][v] = frame_rgb(c, 256), shade[1][y][v] = frame_rgb(c, 240);
+        }
+    }
+    shades_built = 1;
 }
 
 /* The frame's new pixels warmed: its rect, the buffer's rows the canvas's width (stock's 375 x 320
@@ -76,13 +107,29 @@ static void warm(void *lcd) {
         for (unsigned v = 0; v < 256; ++v)
             ns.g[v] = (unsigned char)((v * ns_green[i] + 127) / 255),
             ns.b[v] = (unsigned char)((v * ns_blue[i] + 127) / 255);
-        ns.built = ns.kelvin;
+        ns.built = ns.kelvin, shades_built = 0;
     }
+    int lcd_on = lcd_look();
+    if (lcd_on && !shades_built) shades();
     int x = I(lcd, LCD_DIRTY), y = I(lcd, LCD_DIRTY + 4);
     int x1 = x + I(lcd, LCD_DIRTY + 8), y1 = y + I(lcd, LCD_DIRTY + 12);
     x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
     x1 = x1 > (int)w ? (int)w : x1, y1 = y1 > (int)h ? (int)h : y1;
     if (x1 <= x || y1 <= y) return;
+    if (lcd_on) {
+        for (int j = y; j < y1; ++j) {
+            const unsigned *cell = shade[0][j * BANDS / (int)h], *line = shade[1][j * BANDS / (int)h];
+            unsigned *p = fb + j * (int)w + x;
+            for (int i = x, at = j % GRID ? x % GRID : -1; i < x1; ++i, ++p) {
+                unsigned c = *p;
+                if (c >> 24 != NS_DONE)
+                    *p = (at > 0 ? cell : line)[((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 +
+                                                 (c & 255) * 29) >> 8];
+                if (at >= 0 && ++at == GRID) at = 0;
+            }
+        }
+        return;
+    }
     for (unsigned *line = fb + y * w + x, *last = fb + y1 * w + x; line < last; line += w)
         for (unsigned *p = line, *end = line + (x1 - x); p < end; ++p) {
             unsigned c = *p;
@@ -101,7 +148,7 @@ static int night_end(void *lcd) {
 /* ringnav_paint, each widget: once on, the screen's lcd takes night_end; a normal frame's canvas
  * is the screen's, an offline one draws into a bitmap. Off (or not yet read), a flag test. */
 void night_paint(canvas_t *canvas) {
-    if (ns.lcd || !lit()) return;
+    if (ns.lcd || !(lit() || lcd_look())) return;
     void *lcd = canvas ? P(canvas, CANVAS_LCD) : 0;
     if (!lcd || I(lcd, LCD_DRAW_MODE) != LCD_DRAW_NORMAL || I(lcd, LCD_FORMAT) != LCD_BGRA8888 ||
         !P(lcd, LCD_END_FRAME))
@@ -111,15 +158,21 @@ void night_paint(canvas_t *canvas) {
     ns.lcd = lcd;
 }
 
+/* The look or Night Shift changed: stock's end_frame back once neither needs this one, and an lcd
+ * look's shades made again. The caller draws the screen again. */
+void lcd_changed(void) {
+    shades_built = 0;
+    if (lit() || lcd_look() || !ns.lcd) return;
+    P(ns.lcd, LCD_END_FRAME) = (void *)ns.end;
+    ns.lcd = 0;
+}
+
 /* The page's: on and the temperature, shown at once (a drag's every step), saved by night_save;
  * off gives stock's end_frame back. The whole screen draws again, in the new colours. */
 void night_set(int on, int kelvin) {
     settings();
     ns.on = on, ns.kelvin = kelvin;
-    if (!lit() && ns.lcd) {
-        P(ns.lcd, LCD_END_FRAME) = (void *)ns.end;
-        ns.lcd = 0;
-    }
+    lcd_changed();
     widget_invalidate_force(window_manager(), 0);
 }
 

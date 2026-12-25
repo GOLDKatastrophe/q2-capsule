@@ -51,8 +51,8 @@ widget_t *list_row(widget_t *view, const char *icon, int (*click)(void *, event_
 }
 
 /* A settings row that opens a page, its label clear of the chevron. */
-static widget_t *list_row_into(widget_t *view, const char *icon, int (*click)(void *, event_t *),
-                               void *ctx) {
+widget_t *list_row_into(widget_t *view, const char *icon, int (*click)(void *, event_t *),
+                        void *ctx) {
     return list_row_core(view, icon, click, ctx, 220, 1); /* laid out, to 10 px before its ink */
 }
 
@@ -842,7 +842,7 @@ static void setting_row(widget_t *view, int i) {
  * state is never touched on a sub-page. */
 int ringnav_display(widget_t *win, void *ctx) {
     static const char *const titles[] = {
-        0, 0, N_("Cover Flow"), N_("Controls"), 0, N_("Shortcut")
+        0, 0, N_("Cover Flow"), N_("Controls"), 0, N_("Shortcut"), N_("Theme")
     };
     static const char *const cf_icons[] = { "playset_covermode", "playset_covermode",
                                             "playset_covermode", "playset_covermode" };
@@ -850,7 +850,8 @@ int ringnav_display(widget_t *win, void *ctx) {
         hold_icon[] = { "system_keylock" },
         *const tone_icon[] = { "system_keytone" }, *const lock_icon[] = { "system_keylock" },
         *const home_icons[] = { "system_display" }, *const cover_icon[] = { "display_screenlock" };
-    static const unsigned char main_order[] = { 0, 1, 3, 4, 2, 5, 6, 7 };
+    static const unsigned char main_order[] = { 0, 1, 3, 4, 2, 5, 6, 7 },
+                               look_order[] = { 0, 1, 3, 4, 2, 8, 9, 5, 6, 7 }; /* Theme's first */
     int sub = display_sub, result = stock_display_trampoline(win, ctx);
     widget_t *view = win ? widget_lookup(win, "scroll_view_display", 1) : (void *)0;
     if (!view) return result;
@@ -861,8 +862,9 @@ int ringnav_display(widget_t *win, void *ctx) {
         setting_row(view, SETTING_SHORTCUT);
         pod_rows(win, "scroll_view_display", POD_SAMPLERATE, 1, home_icons);
         pod_rows(win, "scroll_view_display", POD_COVERMODE, 1, cover_icon);
-        reorder(view, main_order, sizeof main_order);
-        if (widget_count_children(view) == sizeof main_order) section(view, 5, tr("Appearance"));
+        unsigned rows = sizeof main_order + (unsigned)look_rows(win, view);
+        reorder(view, rows > sizeof main_order ? look_order : main_order, rows);
+        if (widget_count_children(view) == rows) section(view, 5, tr("Appearance"));
         return result;
     }
     widget_destroy_children(view);
@@ -872,6 +874,11 @@ int ringnav_display(widget_t *win, void *ctx) {
         widget_set_text_utf8(title, tr(titles[sub]));
     if (sub == DISPLAY_SHORTCUT) { /* shortcut_pick.c's rows, opened on the chosen one */
         shortcut_rows(view);
+        picker_view = view;
+        return result;
+    }
+    if (sub == DISPLAY_LOOK) {
+        look_picker(view);
         picker_view = view;
         return result;
     }

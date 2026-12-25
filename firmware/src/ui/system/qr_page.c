@@ -147,6 +147,7 @@ void qr_paint(widget_t *w, canvas_t *canvas) {
     if (!qp.page || w != qp.qr || !P(canvas, CANVAS_LCD) || qp.size < 21) return;
     unsigned fill = (unsigned)I(P(canvas, CANVAS_LCD), LCD_FILL_COLOR);
     int n = qp.size, m = QR_PX / (n + 4), o = (QR_PX - m * n) / 2, digits = (n + 3) / 4;
+    unsigned raw = ui_ink_raw(1); /* dark on white on any page */
     fill_box(canvas, &(rect_t){ 0, 0, QR_PX, QR_PX }, 0xffffffffu, 10);
     canvas_set_fill_color(canvas, rgba(0x000000, 255));
     for (int y = 0; y < n; ++y)
@@ -159,5 +160,6 @@ void qr_paint(widget_t *w, canvas_t *canvas) {
             if (run) canvas_fill_rect(canvas, o + x * m, o + y * m, run * m, m);
             x += run ? run : 1;
         }
-    canvas_set_fill_color(canvas, fill);
+    ui_ink_raw(raw);
+    stock_canvas_set_fill_color(canvas, fill);
 }
