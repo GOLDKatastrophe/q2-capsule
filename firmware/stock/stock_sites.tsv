@@ -33,7 +33,6 @@ demo	0x49f928	0x4	search_fill_genre_tab	the only call to widget_set_children_lay
 demo	0x4a2158	0x4	statusbar_dialog_slide_timer	1st of 2 calls to dialog_quit; tools/build.py FUNCTIONS
 demo	0x4a2c4c	0x4	updatemusic_dialog_on_keyup	`bne $2, $3, +10 words`, before the only call to updatemusic_dialog_on_stop; tools/build.py SCAN_CENTRE
 demo	0x4a2f64	0x4	dialog_updatemusic_dialog_init	`sw $zero, -0x4f3c($2)`, the delay slot of the only call to toolsClearDbCount; src/ui/core/navigation.c ringnav
-demo	0x4a36b4	0x4	volume_dialog_on_keyup	`beqz $2, +70 words`; tools/build.py VOL_DARK
 demo	0x4a3aa0	0x4	localmusic_album_cover_pause	`sw $3, 0x0($2), forming albumcover_taskstate`; tools/build.py COVER_PAUSE
 demo	0x4a4684	0x4	localmusic_album_table_reload	the load of $25 for the only call to widget_move_resize, after "table_view"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4a4738	0x4	localmusic_album_table_reload	`addiu $2, $zero, 0x4e`, before the only call to widget_set_prop_int, after "yoffset"; src/ui/theme/ipod.json immediates art_pitch (row creation, reset or artwork offset divisor)
@@ -182,7 +181,7 @@ demo	0x4d2200	0x4	systemset_standby_rows	the load of $25 for the only call to wi
 demo	0x4d386c	0x4	systemset_synclink_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_synclink"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d3bd0	0x4	systemset_sysset_item_on_click	`lw $2, GOT[a page]` (2nd of 2 such), after "switch_on"; src/ui/core/navigation.c pod_click
 demo	0x4d3c98	0x4	systemset_sysset_row_build	the load of $25 for the only call to widget_move_resize, after "list_view_sysset"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
-demo	0x4d4390	0x4	systemset_system_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_system"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
+demo	0x4d4a20	0x4	systemset_system_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_system"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d59f4	0x4	systemset_wheelmode_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_wheelmode"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d6084	0x4	wifimenu_rows_build	the load of $25 for the only call to widget_move_resize, after "list_view_wifi"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x4d7be0	0x4	systemset_wifiset_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_wifiset"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
@@ -239,7 +238,7 @@ demo	0x505ed8	0x4	device_standby	the only call to awake_screen, after "rmmod soc
 demo	0x5065f4	0x4	update_firmware	`addiu $5, $5, -0x1300, forming "V1.39"`, the delay slot of 2nd of 2 calls to strcmp, after "Shanling Q2"; tools/build.py build
 demo	0x506b1c	0x4	check_otginfo	`addiu $5, $5, -0x1300, forming "V1.39"`, the delay slot of the only call to strcmp, after "http://openwin.shanling.com:9000/IOtaServer/otaserver?para0=ShanlingQ2_pro&para1=ShanlingQ2_ota"; tools/build.py build
 demo	0x507c2c	0x4	config_init	the only call to config_playmode, after "PLAYMODE"; tools/build.py build
-demo	0x504b5c	0x4	config_init	`sb $2, 0x0($3), forming g_navhide_flag`, the delay slot of 36th of 52 calls to memset, after "NAVHIDE"; tools/build.py NAV_SHOWN
+demo	0x50860c	0x4	config_init	`sb $2, 0x0($3), forming g_navhide_flag`, the delay slot of 36th of 52 calls to memset, after "NAVHIDE"; tools/build.py NAV_SHOWN
 demo	0x508650	0x4	config_init	`movz $2, $zero, $3` (16th of 26 such), before 37th of 52 calls to memset, after "WHEELMODE"; tools/build.py WHEEL_MODE
 demo	0x5087d0	0x4	config_init	4th of 5 calls to access, after "SCREENSAVERPATH"; tools/build.py build
 demo	0x508998	0x4	config_init	`sltiu $3, $2, 0x1b`, before the only call to select_timezone, after "TIMEZONE"; tools/build.py patch_timezones
@@ -285,6 +284,7 @@ demo	0x5388d0	0x4	home_page_init	`addiu $5, $zero, 0x114` (2nd of 2 such), befor
 demo	0x5388ec	0x4	home_page_init	`addiu $5, $zero, 0x102`, before 6th of 9 calls to widget_on, after "PE31"; src/ui/theme/ipod.json event_abi_words, stock/demo/offsets.inc EVT_POINTER_MOVE_BEFORE
 demo	0x538908	0x4	home_page_init	`addiu $5, $zero, 0x100`, before 7th of 9 calls to widget_on, after "PE31"; src/ui/theme/ipod.json event_abi_words, stock/demo/offsets.inc EVT_POINTER_DOWN
 demo	0x538940	0x4	home_page_init	`addiu $5, $zero, 0xff`, before 9th of 9 calls to widget_on, after "PE31"; src/ui/theme/ipod.json event_abi_words
+demo	0x5389c0	0x4	home_page_init	4th of 4 calls to timer_add, after "PE31"; tools/build.py HOST_UART
 demo	0x538fa0	0x4	localmusic_page_init	the load of $25 for the only call to widget_move_resize, after "list_view_localmusic"; src/ui/theme/ipod.json navbar_resize_calls (a page's list keeps its asset's box: stock's resize for its navigation bar switch does nothing)
 demo	0x539028	0x4	localmusic_page_init	the load of $25 for the only call to list_item_create, after "s_btn_listitem"; src/ui/home/home.c library_row
 demo	0x53902c	0x4	localmusic_page_init	`addiu $2, $zero, 0x4e`, before the only call to list_item_create, after "s_btn_listitem"; src/ui/theme/ipod.json immediates toolbar switch pages: no Home or Now Playing button (the keys go there) (the Library's and Streaming's stock rows take the list's default_item_height, as ours do (V1.32 passed 0, V1.39 passes 78))
@@ -330,6 +330,7 @@ demo	0x541360	0x4	playing_page_on_timer	the only call to playing_page_update; to
 demo	0x5416cc	0x4	playing_page_on_keyup_seek	`bne $2, $3, +14 words` (2nd of 2 such), before the only call to power_keyup_detect, after "slider_play"; tools/build.py NP_CENTRE
 demo	0x541fd4	0x4	playing_page_init	the load of $25 for the only call to check_forbid_play_no_headset, after "/tmp/notsupport"; src/ui/core/navigation.c ringnav_playing
 demo	0x542034	0x4	playing_page_init	`lw $gp, 0x10($sp)` (12th of 13 such), before the only call to playing_page_update, after "/tmp/notsupport"; src/ui/playback/playback.c PAGE_PICK_RET
+demo	0x542ba4	0x4	saverscreen_battery_timer	the only call to digit_clock_set_format, after "clock_time"; tools/build.py LOCK_CLOCK_FORMAT
 demo	0x54325c	0x4	specfolder_table_setup	`addiu $5, $zero, 0x4e`, before the only call to table_client_set_row_height, after "specfolder_table_client"; src/ui/theme/ipod.json immediates stock_row (stock's own table rows (Go to, Queue, special folders): creation, Go to's scroll divisor, special folders' row height)
 demo	0x543848	0x4	specfolder_row_load_name	the only call to widget_set_text_utf8, after "listsscrlabel"; src/ui/theme/ipod.json stock_row_text_calls (stock's own table rows: the title's face follows its text, bound with no relayout)
 demo	0x543da0	0x4	specfolder_table_on_prepare_row	`addiu $2, $zero, 0x4e`, before the only call to table_row_create, after "img_choice"; src/ui/theme/ipod.json immediates stock_row (stock's own table rows (Go to, Queue, special folders): creation, Go to's scroll divisor, special folders' row height)
@@ -464,6 +465,7 @@ hciplayer	0x42da28	0x4	player_idle_wait	the only call to usleep; tools/peq.py ID
 hciplayer	0x42da40	0x4	player_idle_wait	`sb $2, 0x1e68($18)`, before 1st of 2 calls to pthread_mutex_unlock; src/player/flac_sync.c flac_sync_check
 hciplayer	0x42da5c	0x4	player_idle_wait	`sw $zero, 0x1e34($17)` (1st of 2 such); src/player/peq_player.c NEXT_FLAG
 hciplayer	0x42da70	0x4	player_idle_wait	`sw $zero, 0x1e6c($5)`, before the only call to memset; src/player/peq_player.c uninit
+hciplayer	0x42eb08	0x4	reinit_audio_chain	`beq $7, $5, +185 words` (2nd of 3 such), after "af_preinit"; tools/peq.py MQA_OFF
 hciplayer	0x42f024	0x4	reinit_audio_chain	`ori $3, $zero, 0xbb80`, after "init_audio_codec"; src/player/peq_player.c OUTPUT_WAY
 hciplayer	0x42f588	0x4	fill_audio_out_buffers	`sb $2, 0x1e68($23)`, before the only call to pthread_mutex_unlock, after "play_audio"; src/player/flac_sync.c flac_sync_check
 hciplayer	0x42fdbc	0x4	fill_audio_out_buffers	`bnez $2, +43 words` (7th of 8 such), after "oss"; tools/peq.py EQ_RATE_GATES
@@ -499,8 +501,10 @@ hciplayer	0x479030	0x4	demux_sacd_iso_open	`lui $2, 0xb1` (11th of 14 such), bef
 hciplayer	0x479040	0x4	demux_sacd_iso_open	`lui $2, 0xb1` (12th of 14 such), before the only call to scarletbook_output_destroy, after "dsf"; tools/peq.py STOP_NOPS
 hciplayer	0x47904c	0x4	demux_sacd_iso_open	`sw $3, 0x1e70($2)`, the delay slot of the only call to scarletbook_output_destroy, after "dsf"; src/player/peq_player.c PROBE_OPEN_RA
 hciplayer	0x479100	0x4	demux_sacd_iso_open	`sw $4, 0x1e74($3)` (2nd of 2 such), after "dsf"; tools/peq.py PROBE_STOP
-hciplayer	0x47a684	0x4	demux_dsdiff_open	`sw $4, 0x1e74($3)` (1st of 2 such), after "CMPR"; tools/peq.py PROBE_STOP
-hciplayer	0x47b6fc	0x4	demux_dsf_check	`sw $4, 0x1e74($3)` (1st of 2 such), before 1st of 3 calls to sub_4639d0; tools/peq.py PROBE_STOP
+hciplayer	0x47b47c	0x4	demux_dsdiff_open	`sw $3, 0x22b4($2)` (2nd of 5 such), after "CMPR"; src/player/peq_player.c PROBE_OPEN_RA, tools/peq.py STOP_STORES
+hciplayer	0x47b7c8	0x4	demux_dsdiff_open	`sw $3, 0x22b4($2)` (4th of 5 such), after "dsdiff_read_prop_snd"; src/player/peq_player.c PROBE_OPEN_RA, tools/peq.py STOP_STORES
+hciplayer	0x47cb6c	0x4	demux_dsf_check	`sw $3, 0x22b4($2)` (1st of 5 such); tools/peq.py STOP_STORES
+hciplayer	0x47d32c	0x4	demux_dsf_check	`sw $3, 0x22b4($2)` (4th of 5 such), after "data"; src/player/peq_player.c PROBE_OPEN_RA, tools/peq.py STOP_STORES
 hciplayer	0x480490	0x4	filter_n_bytes	the only call to af_play; tools/peq.py MP3_ALLOC, MP3_FILTER, MP3_CLOSE
 hciplayer	0x480d34	0x4	aac_scan_adts_duration	`lui $2, 0xb1` (2nd of 3 such), after ".aac"; tools/peq.py STOP_SITES
 hciplayer	0x480d3c	0x4	aac_scan_adts_duration	`sw $17, 0x1e70($2)`, after ".aac"; src/player/peq_player.c PROBE_OPEN_RA

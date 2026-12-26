@@ -246,8 +246,8 @@ def unpack(firmware, root):
 # hardware that doesn't exist in the emulator.  Without the handlers, nothing past the first screen responds.
 # This patch makes the branch unconditional so the handlers are always registered.  It is applied to the
 # emulator's own working copy of the binary, never to a file that ships to real hardware.
-# The branch is found inside home_page_init by its exact instruction (in V1.36 and the Pod builds on it,
-# home_page_init is at 0x534b6c and the branch at +0x40, 0x534bac).
+# The branch is found inside home_page_init by its exact instruction (at +0x40 in V1.36 and in V1.39,
+# where home_page_init is at 0x53866c).
 _SERIAL_BEQ   = 0x10430007                      # beq $v0, $v1, +7  (original)
 _SERIAL_ALWAYS = 0x10000007                     # beq $zero, $zero, +7  (patched: always taken)
 _SERIAL_SCAN = 0x80                             # how far into home_page_init the gate is looked for

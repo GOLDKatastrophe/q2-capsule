@@ -103,7 +103,7 @@ def friendly(error):
                 'Put the QEMU 11.1.3 build at /opt/q2-qemu/bin, or set Q2EMU_QEMU.')
     if 'differs from the ones the emulator knows' in e or 'no home_page_init' in e:
         return ("This firmware isn't supported yet.",
-                'The emulator knows Shanling V1.36 and the Q2 Pod builds based on it.')
+                'The emulator knows Shanling V1.36, V1.39 and the Q2 Pod builds based on it.')
     if 'still mounted' in e:
         return ("The SD card folder couldn't be released.",
                 'Use More > Eject SD Card, then try again. If that fails, close the emulator and open it again.')

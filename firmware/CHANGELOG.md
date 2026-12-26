@@ -4,6 +4,13 @@ Each release's section becomes its GitHub release notes (tag `fw-vX.Y.Z`). When 
 a line under `## Unreleased` at the top (start that section if it isn't there); `dev/release.sh firmware X.Y.Z` renames
 it to the version.
 
+## Unreleased
+
+- Built on Shanling's V1.39: 64-bit audio files play, and the clock keeps the right time across restarts. The move
+  follows Q2 Pod's (DiamondBond/q2-pod, GPL-3.0).
+- Settings > System ends with Certification, Shanling's FCC ID page. Date & Time keeps its 24-Hour switch, which
+  V1.39 dropped.
+
 ## 1.0.0
 
 - The Q2 is reachable by Q2-Tether whenever its Wi-Fi is connected: the Sync tile is gone from Quick Settings,

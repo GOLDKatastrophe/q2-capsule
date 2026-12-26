@@ -77,7 +77,7 @@ def test_tokenizer_matches_etree():
     """The format is an XML subset: every accepted document reads the same through xml.etree."""
     def mine(n): return (n.tag, n.attrs, [mine(c) for c in n.children])
     def etree(e): return (e.tag, e.attrib, [etree(c) for c in e])
-    assert sorted(p.parent.name for p in THEMES.glob('*/theme.xml')) == ['tether']  # the one theme
+    assert sorted(p.parent.name for p in THEMES.glob('*/theme.xml')) == ['tether', 'wheel']
     for text in VALID + [TETHER_XML]:
         assert mine(theme.parse(text, 't.xml')) == etree(ET.fromstring(text))
 
@@ -164,11 +164,11 @@ def test_accent_names():
 def test_frozen_table():
     """Tether: its theme.xml's and offsets.inc's numbers, every other key its SCHEMA default."""
     t = tether()
-    assert set(t) == {*theme.FIELDS, 'id', 'name', 'line', 'geoms', 'accent'}
+    assert set(t) == {*theme.FIELDS, 'id', 'name', 'line', 'geoms', 'accent', 'looks'}
     defaults = {k.field: k.default for k in theme.SCHEMA.values()}
     expected = {**defaults, **{f'cf.{a}': v for a, v in TETHER_THUMB.items()}, **TETHER}
-    assert {k: v for k, v in t.items() if k != 'geoms'} == expected
-    assert t['geoms'] == {'tether': TETHER_SET} and theme.builtin(THEMES/'tether/theme.xml') == t
+    assert {k: v for k, v in t.items() if k not in ('geoms', 'looks')} == expected
+    assert t['looks'] == {} and t['geoms'] == {'tether': TETHER_SET} and theme.builtin(THEMES/'tether/theme.xml') == t
 
 
 def test_role_macros_are_offsets_inc():
@@ -601,7 +601,7 @@ def test_emit(tmp_path):
         '&tether_scheme', '1', '{2, {0, 100}, {0x161618, 0x161618}}', '256', '212')
     assert all(values[k] == str(v) for k, v in TETHER.items() if k in values and k != 'name' and not isinstance(v, tuple)) and values['sb_thumb'] == str(0x6e6e73)
     # the names every NAVIGATION file reads, the globals theme_engine.c defines
-    assert h.startswith(f'{HEAD}\n#define ACCENT 5 /* tangerine: its ACCENTS row */\nenum {{ GEOM_IPOD, GEOM_TETHER, GEOM_N }};\n')
+    assert h.startswith(f'{HEAD}\n#define ACCENT 5 /* tangerine: its ACCENTS row */\n#define LOOK_N 0\nenum {{ GEOM_IPOD, GEOM_TETHER, GEOM_N }};\n')
     assert 'extern const theme_t tether_theme;' in h and 'tether_scheme' not in h and '#define ACCENT' not in inc
     assert not re.search(r'\b(THEME_N|THEME_DEFAULT|THEME_KEYS|OWN_|SETTING_N_|theme_keys|themes\[)', h + inc)
 

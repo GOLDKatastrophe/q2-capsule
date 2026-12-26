@@ -2,7 +2,7 @@
 
 Shanling Q2 firmware (`firmware/`), its desktop companion (`companion/`) and the Q2 emulator (`emulator/`),
 which runs in the `q2` Lima VM (`dev/lima/`). Data that isn't code sits beside the repo in `~/projects/q2/`:
-`stock/` (Shanling's V1.36 ZIP), `builds/`, `sdcard/` (the emulated card), `captures/`.
+`stock/` (Shanling's V1.39 ZIP), `builds/`, `sdcard/` (the emulated card), `captures/`.
 
 ## Testing in the emulator
 

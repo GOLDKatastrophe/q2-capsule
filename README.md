@@ -39,7 +39,7 @@
 
 Tether is two things that work together:
 
-- **Tether firmware** replaces the look and much of the behaviour of the Shanling Q2's stock firmware (V1.36). You
+- **Tether firmware** replaces the look and much of the behaviour of the Shanling Q2's stock firmware (V1.39). You
   get a single clean design made for the Q2's round-cornered glass, a split Home screen, Cover Flow, synced lyrics,
   podcasts that remember where you stopped, and many small fixes. Sound and hardware support stay Shanling's.
 - **Q2-Tether**, the companion app, reads the music folders on your computer and puts the albums, playlists and
@@ -176,8 +176,8 @@ newer build downloads in the background and installs when you restart the app or
 <details open>
 <summary><b>Firmware</b> (macOS, runs in a Lima VM)</summary>
 
-The firmware is built from Shanling's stock V1.36 image, which is not in this repository. Download
-`Q2 Firmware V1.36.zip` from [Shanling](https://en.shanling.com/download/150) and put it in `stock/` next to this
+The firmware is built from Shanling's stock V1.39 image, which is not in this repository. Download
+`Q2 Firmware V1.39.zip` (the link is in [Q2 Pod's README](https://github.com/DiamondBond/q2-pod); `build.py` checks its SHA-256) and put it in `stock/` next to this
 repository (`../stock/`).
 
 ```sh
@@ -217,7 +217,7 @@ dev/q2.sh ../builds/tether-dev/update.tar
 
 | Folder        | What's inside                                                                          |
 | ------------- | -------------------------------------------------------------------------------------- |
-| `firmware/`   | The Q2 image: C and MIPS patches into Shanling's V1.36 firmware, its build and tests   |
+| `firmware/`   | The Q2 image: C and MIPS patches into Shanling's V1.39 firmware, its build and tests   |
 | `companion/`  | The desktop app (Tauri: Rust core, Svelte UI) that syncs music and podcasts to the Q2  |
 | `emulator/`   | The Q2 emulator: runs the real firmware under QEMU, in a Linux VM on macOS             |
 | `design/`     | HTML mocks and the screen spec for the firmware and the companion                      |
@@ -272,6 +272,6 @@ the emulator that made fast iteration possible. Lyrics come from [LRCLIB](https:
 [GPL-3.0](LICENSE), like the projects it builds on.
 
 The Shanling firmware included in release images (`update.tar`) remains Shanling's: releases are built from its
-official V1.36 download, unchanged except for Tether's patches. Tether is an independent project and not affiliated
+official V1.39 download, unchanged except for Tether's patches. Tether is an independent project and not affiliated
 with or endorsed by Shanling. "Shanling" and "Q2" are
 trademarks of their owner. The albums, artists and shows in the screenshots are made up for this page.
