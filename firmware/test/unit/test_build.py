@@ -936,9 +936,8 @@ def test_bt_silence():
 
 def bluealsa():
     raw = image(0x4e000, 0x400000, null=True)
-    raw[build.AAC_44K1] = 0xff
     for caller, _ in build.BT_PCM_CALLERS:
-        struct.pack_into('<I', raw, build.fileoff(raw, caller - 8), 0x0c105174)
+        struct.pack_into('<I', raw, build.fileoff(raw, caller - 8), 0x0c10516c)  # jal io_poll_and_read_pcm, 0x4145b0
     for address, old, _, _ in build.BT_SILENCE_SITES:
         struct.pack_into('<I', raw, build.fileoff(raw, address), old)
     struct.pack_into('<I', raw, build.fileoff(raw, build.BT_SINK_DEFAULT[0]), build.BT_SINK_DEFAULT[1])
@@ -958,20 +957,13 @@ def payload(out):
     return bytes(out[header[1]:header[1] + header[4]]), header
 
 
-def test_patch_bluealsa_drops_aac_44k1(silence):
-    raw = bluealsa()
-    out = build.patch_bluealsa(raw)
-    assert out[build.AAC_44K1] == 0
-    assert isinstance(out, bytes) and raw[build.AAC_44K1] == 0xff
-
-
 def test_patch_bluealsa_payload(silence):
     out = build.patch_bluealsa(bluealsa())
     data, header = payload(out)
     assert header[3] == build.BT_DROP_PAYLOAD and header[6] == 7
     assert len(data) == build.BT_SILENCE - build.BT_DROP_PAYLOAD + 24 and data[-24:] == b'\x11' * 24
     # src/patches/bluealsa/bt_drop.S, zero-padded to BT_SILENCE: the words patch_bluealsa listed before it
-    assert build.sha(data[:-24]) == 'daf76a14bcb97be5515fb0e93d947536428e6e6791eb4060fdff8c1f7a523d7d'
+    assert build.sha(data[:-24]) == 'd01ae08d18eb2ea6bf055f2ce2337573c20262ad5c204ee5667ff7a574235886'
 
 
 def test_patch_bluealsa_hooks(silence):
@@ -998,7 +990,7 @@ def test_patch_bluealsa_leaves_the_a2dp_sink_to_its_options(silence):
 
 def test_patch_bluealsa_refuses_a_moved_caller(silence):
     raw = bytearray(bluealsa())
-    struct.pack_into('<I', raw, build.fileoff(raw, 0x418114 - 8), 0)
+    struct.pack_into('<I', raw, build.fileoff(raw, build.BT_PCM_CALLERS[3][0] - 8), 0)
     with pytest.raises(ValueError, match='^Bluetooth PCM caller mismatch$'):
         build.patch_bluealsa(bytes(raw))
 

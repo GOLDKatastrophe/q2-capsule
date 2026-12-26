@@ -1019,7 +1019,7 @@ def code_patches():
         (icon, 0x24070032, 0x24070000, 'playlist tile icon width 0'),
         (icon + 0x54, 0x2407005b, 0x240700a4, 'playlist tile label spans the tile'),
         (icon + 0x60, 0x2405003f, 0x24050000, 'playlist tile label at the tile edge'),
-        (style, 0x25050414, 0x2505c990, 'playlist tile label centred'))]
+        (style, 0x25050414, 0x25050000 | 0x780970 & 0xffff, 'playlist tile label centred'))]
     # toolsTimeItoa's two formats, back to back
     times = zip(struct.unpack('<7I', b'%02d:%02d:%02d\0\0%02d:%02d\0\0\0'), struct.unpack('<7I', b'%d:%02d:%02d\0\0\0\0%d:%02d\0\0\0\0\0'))
     return [*lookups, *immediates, *[(int(at, 16), int(old, 16), 0x0c102800, rows['purpose']) for at, old in rows['sites']],
@@ -1028,7 +1028,7 @@ def code_patches():
             (0x53683c, 0x0320f809, 0, 'folder rebind retains the width owned by its row layouter'),
             *[(int(at, 16), int(old, 16), ipod.DUMMY_LOAD, ipod.AUDIT['navbar_resize_calls']['purpose']) for at, old in ipod.AUDIT['navbar_resize_calls']['sites']], *tiles,
             (ipod.inc('LIST_VIEW_LAYOUT_SLOT'), ipod.inc('LIST_VIEW_LAYOUT'), 0x40b000, 'settings lists stack SET_ROW rows and map their children'),
-            *[(0x78c9d0 + 4 * i, old, new, 'times without a leading zero') for i, (old, new) in enumerate(times)],
+            *[(0x790948 + 4 * i, old, new, 'times without a leading zero') for i, (old, new) in enumerate(times)],
             (0x5387f8, 0x0320f809, 0x0c103000, 'boot resume restores the queue paused and stays on Home'),
             (0x53874c, 0x1440003c, 0, 'boot resume with Require Output on')]
 

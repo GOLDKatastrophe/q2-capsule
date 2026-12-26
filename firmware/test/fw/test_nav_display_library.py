@@ -403,12 +403,12 @@ def test_the_hide_duplicate_switches_are_off_unless_1_and_save_their_key(fw, row
 
 
 class Settings:
-    """Settings' System page: its stock rows (0-8: Language, Wireless, Network, Display, Power, Wheel Function, In-Vehicle,
-    General, System) and what ringnav_systemset adds; connect: as Home's Connections opens it (settings_open)."""
+    """Settings' System page: its stock rows (0-9: Language, Wireless, Network, Display, Power, Wheel Function, In-Vehicle,
+    General, System, Certification) and what ringnav_systemset adds; connect: as Home's Connections opens it (settings_open)."""
     def __init__(self, fw, ui, keytone=0, connect=0):
         self.win = ui.window('systemset_page')
         self.view = ui.add('scroll_view', self.win, name='scroll_view_sysset')
-        for i in range(9):
+        for i in range(10):
             ui.add('list_item', self.view, name=f'stock_{i}')
         fw.var('g_keytone_flag', C.c_ubyte).value = keytone
         fw.var('settings_pages__sysset_sub', C.c_int).value = connect
@@ -416,7 +416,7 @@ class Settings:
 
 
 SYSTEM = ['stock_1', 'stock_2', 'stock_3', 'stock_4', 'system_time', 'stock_0', 'system_update', 'system_reset', 'stock_5',
-          'stock_6', 'stock_7', 'stock_8', 'system_about']
+          'stock_6', 'stock_7', 'stock_8', 'system_about', 'stock_9']
 
 
 def test_system_settings_adds_its_rows_and_shows_only_maintenance(fw):

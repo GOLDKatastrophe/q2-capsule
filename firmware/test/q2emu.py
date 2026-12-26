@@ -1461,7 +1461,7 @@ class PlaylistMachine(PlayingPlaylistMachine):
         # Stock's private playlist add-mode global, loaded through its GOT.
         data=(B/'stock-demo').read_bytes()
         from build import fileoff, GP
-        self.mode=struct.unpack_from('<I',data,fileoff(data,GP-0x5810))[0]-0x482c
+        self.mode=struct.unpack_from('<I',data,fileoff(data,GP-0x5808))[0]+0xe44
         assert self.mode==O['PLAYLIST_ADD_MODE']
         self.word(self.mode,mode)
         # playlist_art.c (test/coverflow.py tests it): art ready for the playlists (cd_num) in self.art, each ask kept
@@ -2288,7 +2288,7 @@ class PlaylistLifecycleMachine(PlaylistEditMachine):
     def delete(self):
         return self.call(address=HOOKS['playlist_delete_click'][0],args=(self.more,0,0,0),gap=0)
     def reload_pending(self):
-        # Run stock's parent-show gate with the playlist category unchanged after More closes. Since V1.39 the page loads
+        # Run stock's parent-show gate with the playlist category unchanged after More closes. Since V1.36 the page loads
         # its list again whatever the gate says (the jalr at 0x4b5b1c); the gate's own branch only clears the flag.
         self.word(syms['g_class_type'],0xf00b); self.u.reg_write(UC_MIPS_REG_GP,0xa40120)
         reached=[]
@@ -4027,12 +4027,6 @@ def lock_applies(patched,lit,window,on=1):
     c.u.emu_start(0x4f2da4,0x4f2dfc,count=12)
     return c.u.reg_read(UC_MIPS_REG_PC)!=0x4f2dfc
 
-def vol_steps(patched,lit):
-    c=Machine(patched); c.mock('device_set_volume','write_int_config','widget_get_prop','value_uint32','timer_count','widget_remove_timer','value_set_uint32','widget_set_prop','widget_add_timer')
-    for name,v in (('g_backlight_status',lit),('g_volume',10),('g_maxvolume',100)): c.byte(syms[name],v)
-    ret=c.call(O['KEY_NEXT'],address=0x4a3808,args=(c.node('dialog','volume_dialog'),c.event,0,0),gap=0)
-    return ret,c.u.mem_read(syms['g_volume'],1)[0],[x[0] for x in c.calls if x[0] in ('device_set_volume','write_int_config')]
-
 def held_key(patched,changed=True):
     c=Machine(patched); c.mock('widget_on_keydown','widget_on_keyup'); c.mock('log_get_log_level',prefix='one:')
     c.handlers[syms['widget_get_window_manager']]='window_manager'; c.handlers.pop(syms['key_event_init'],None)
@@ -4162,8 +4156,8 @@ class PngMachine(Machine):
         super().__init__(patched); self.fail=fail; self.png=[]; self.live=set()
         for n in ('fopen@GLIBC_2.2','fread@GLIBC_2.0','rewind@GLIBC_2.0','_setjmp@GLIBC_2.0','fclose@GLIBC_2.2','printf@GLIBC_2.0',
                   *('png_%s@PNG12_0'%n for n in self.LIBPNG)): self.handlers[syms[n]]='png:'+n.split('@')[0]
-        self.word(GP-0x9f8,self.MALLOC); self.handlers[self.MALLOC]='png:malloc'  # malloc's GOT slot, and free's
-        self.handlers[self.get(GP-0x870)]='png:free'
+        self.word(GP-0x9d4,self.MALLOC); self.handlers[self.MALLOC]='png:malloc'  # malloc's GOT slot, and free's
+        self.handlers[self.get(GP-0x84c)]='png:free'
     def hook(self,u,address,size,unused):
         name=self.handlers.get(address,'')
         if not name.startswith('png:'): return super().hook(u,address,size,unused)

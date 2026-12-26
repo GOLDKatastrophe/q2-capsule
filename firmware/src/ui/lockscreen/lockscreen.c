@@ -249,11 +249,12 @@ static void big_clock(widget_t *win) {
  * lock window up, the framebuffer is cleared first: stock's wake unblanks the panel on whatever the
  * framebuffer holds and opens the lock window after, so the page left at screen-off showed until
  * the lock window was painted. Both pages go black, so that moment is black. Stock's wake order is
- * untouched. A wake that opens no lock window (awake_screen: a USB cable, a prompt or message, a
- * held Centre's Shut Down?) shows black until the first lit loop pass repaints the whole screen.
+ * untouched; since V1.39 a USB cable is one of these wakes (check_usb_status). A wake that opens no
+ * lock window (awake_screen: a prompt or message, a held Centre's Shut Down?) shows black until the
+ * first lit loop pass repaints the whole screen.
  * ponytail: a screen-off and such a wake in one loop pass leave no pass dark, so the black stays
- * until something repaints; clearing at the two lock wakes' enable_fb (0x4f38ac, 0x5060b8)
- * instead would spare them. */
+ * until something repaints; clearing at the lock wakes' enable_fb (0x4f38ac, 0x5060b8, and the
+ * cable's 0x4f3e84 and 0x4f40b8) instead would spare them. */
 int lockscreen_dark(void) {
     int fd = g_screensaver_mode && !g_lockscreen_pageflag ? open("/dev/fb0", 2) : -1; /* O_RDWR */
     if (fd >= 0) {
@@ -339,6 +340,12 @@ int lockscreen_init(widget_t *win, void *ctx) {
     }
     if (pod_value(POD_LOCKCLOCK)) big_clock(win);
     return result;
+}
+
+/* saverscreen_battery_timer's one format for the lock clock (tools/build.py LOCK_CLOCK_FORMAT),
+ * stock's hh:mm since V1.39: with 24-Hour off, H:mm, the 12-hour hour without a leading zero. */
+int lock_clock_format(widget_t *clock, const char *format) {
+    return digit_clock_set_format(clock, g_time24h_flag ? format : "H:mm");
 }
 
 /* The lock window's cover (stock 0x542c2c, from the window's timer once a new track's cover is

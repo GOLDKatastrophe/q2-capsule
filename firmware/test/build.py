@@ -210,7 +210,7 @@ logo_check()
 
 def validate_assets(directory):
     import functools, json, re, struct, subprocess
-    from build import sha, run, fileoff, symbols, BLUEALSA, AAC_44K1, GRADIENT_LEAF, WM_PAINT_LEAF, QUEUE_LEAF, HELPER_LIKE, BOOT_HOOK, LINK, REMOTE, REMOTE_HOOK, LOG_HOOK, WHEEL_LOG_HOOK, S90PLAY, S11LOGO, LOGO_HOOK, BLUEALSA2, BT_KEEPALIVE, BLUETOOTHD, BT_GRACE, RTC_WRITE, WIFI_LPS, HOOKS, LOCK_CLOCK_12H, WATCHDOG, WATCHDOG_SLEEP, DROP_CACHES, STREAM_POLL_CALLS, DARK_POLLS, WHEEL_TS_READ, PDR
+    from build import sha, run, fileoff, symbols, BLUEALSA, GRADIENT_LEAF, WM_PAINT_LEAF, QUEUE_LEAF, HELPER_LIKE, BOOT_HOOK, LINK, REMOTE, REMOTE_HOOK, LOG_HOOK, WHEEL_LOG_HOOK, S90PLAY, S11LOGO, LOGO_HOOK, BLUEALSA2, BT_KEEPALIVE, BLUETOOTHD, BT_GRACE, RTC_WRITE, RTC_READ, WIFI_LPS, HOOKS, WATCHDOG, WATCHDOG_SLEEP, DROP_CACHES, STREAM_POLL_CALLS, DARK_POLLS, WHEEL_TS_READ, PDR
     from ipod import (ART_PLACEHOLDERS, sized_art, AUDIT, TOOLBAR_SWITCHES, BOTTOM, CONFIRM, VOLUME, BIGCOVER, BC_ART, BC_TITLE_PAD, QUICK_SETTINGS, QS_TOP, QS_LABEL_GAP, QS_LABEL_H,
                       QS_LABEL_W, QS_ROW_GAP, QS_PITCH, QS_BAR, QS_TOUCH, QS_EDGE, QS_SUN, HOME_LABEL_END, HOME_LIST_W, HOME_TEXT_X, HOME_TOP, PITCH, ARTIST_PAGE, HOME_OURS, HOME_PAGE, HOME_ROWS, HOME_SETS, NAVBAR_ONLY, PLAYING_PAGE, SET_ROW, SET_ROWS, SET_TOP, UI_ASSETS,
                       NP_BAR, NP_TOUCH, NP_MARGIN, NP_POS_X, NP_TOP, STATUS_BAR, STATUS_HIDDEN, STATUS_LEFT, STATUS_MARGIN, STATUS_RIGHT, CLOCK_MIN, CLOCK_TEXT, corner_inset, corner_x,
@@ -238,20 +238,20 @@ def validate_assets(directory):
     assert demo[PDR[0]:PDR[0]+PDR[1]] == bytes(PDR[1]) and any(stock[PDR[0]:PDR[0]+PDR[1]])
     # The RTC is written in UTC: the one hwclock -w literal gains -u in its own padding.
     assert demo.index(RTC_WRITE[1]) == stock.index(RTC_WRITE[0])
+    # and read at boot as UTC: the one hwclock -s literal gains -u the same way.
+    assert demo.index(RTC_READ[1]) == stock.index(RTC_READ[0]) and RTC_READ[0] not in demo
     # Wi-Fi keeps its power save: network_checkstatus's lps=0 becomes lps=2, the one byte at file
-    # offset 0x3852bd, and networkGetWifiSignal jumps to the payload, which reads rx_signal instead.
-    assert demo.index(WIFI_LPS[1]) == stock.index(WIFI_LPS[0]) == 0x3852bd - 25 and WIFI_LPS[0] not in demo
-    assert [i for i in range(0x385290, 0x3852f0) if demo[i] != stock[i]] == [0x3852bd] and demo[0x3852bd:0x3852be] == b'2'
+    # offset 0x389fdd, and networkGetWifiSignal jumps to the payload, which reads rx_signal instead.
+    assert demo.index(WIFI_LPS[1]) == stock.index(WIFI_LPS[0]) == 0x389fdd - 25 and WIFI_LPS[0] not in demo
+    assert [i for i in range(0x389fb0, 0x38a010) if demo[i] != stock[i]] == [0x389fdd] and demo[0x389fdd:0x389fde] == b'2'
     off = fileoff(stock, HOOKS['networkGetWifiSignal'][0])
     assert demo[off:off+8] == j(symbols(directory/'patch.elf')['ringnav_wifi_signal']).to_bytes(4, 'little') + bytes(4)
-    # The lock window's 12-hour clock reads hour:minutes (H:mm), in stock HH:TT's slot after its 24-hour hh:mm.
-    assert demo.index(LOCK_CLOCK_12H[1]) == stock.index(LOCK_CLOCK_12H[0]) and LOCK_CLOCK_12H[0] not in demo
     # The slide hint names a stock animator and gives it a duration (a missing one means stock's 500 ms).
     assert re.fullmatch(r'htranslate\(duration=\d+\)', SLIDE) and b'\0htranslate\0' in stock
     # The animated lookup pages need synchronous unwind.
     for address, slot in ((0x4a8044, 0x468), (0x4af9ac, 0x468), (0x53badc, 0x420)):
         off = fileoff(stock, address)
-        want = struct.pack('<III', 0x8f99a914, 0x0320f809, 0x8fa40000 | slot)
+        want = struct.pack('<III', 0x8f99a91c, 0x0320f809, 0x8fa40000 | slot)
         assert demo[off:off+12] == want
     # Every hook and leaf jumps to its payload function (build.py pins the leaves' words): the
     # leaves are window_manager_paint (card games), style_get_gradient and main_loop_queue_event.
@@ -264,7 +264,7 @@ def validate_assets(directory):
         assert entry['address'] == hex(address)
         assert struct.unpack_from('<I', stock, off)[0] == int(entry['original'], 16)
         assert struct.unpack_from('<I', demo, off)[0] == int(entry['replacement'], 16)
-        assert stock[off-8:off-4] == struct.pack('<I', 0x8f99fa14)
+        assert stock[off-8:off-4] == struct.pack('<I', 0x8f99fa38)
     changed = manifest['changed_assets']
     xx = 'release/assets/default/raw/images/xx/'
     STOCK_NAMED_ICONS = ('menu_coverflow.png', 'menu_coverflowdown.png')
@@ -388,11 +388,11 @@ def validate_assets(directory):
     assert read('rootfs.squashfs', BLUEALSA2) == read('stock.squashfs', BLUEALSA2).replace(*BT_KEEPALIVE)  # keep-alive 5 s, Receive Audio
     daemon = read('stock.squashfs', BLUETOOTHD)  # a connection the other side opens: 30 s to 1 s
     assert read('rootfs.squashfs', BLUETOOTHD) == zero_pdr(daemon.replace(*BT_GRACE), BLUETOOTHD) != zero_pdr(daemon, BLUETOOTHD)
-    # bluealsa: AAC capability, the A2DP Sink default, the two DROP jumps, the silence sites, and one appended LOAD payload.
+    # bluealsa: the A2DP Sink default, the two DROP jumps, the silence sites, and one appended LOAD payload.
     from build import BT_DROP, BT_DROP_HANDLER, BT_DROP_PAYLOAD, BT_SILENCE_SITES, BT_SINK_DEFAULT, patch_bluealsa, segments
     old, new = read('stock.squashfs', BLUEALSA), read('rootfs.squashfs', BLUEALSA)
     header = segments(old)[-1][0]
-    allowed = {AAC_44K1, *range(header, header+32)}
+    allowed = set(range(header, header+32))
     for address, size in ((BT_DROP, 8), (BT_DROP_HANDLER, 8), (BT_SINK_DEFAULT[0], 4), *((a, 4) for a, *_ in BT_SILENCE_SITES)):
         off = fileoff(old, address)
         allowed.update(range(off, off+size))
@@ -400,7 +400,7 @@ def validate_assets(directory):
     assert {i for i in range(len(old)) if bare[i] != new[i]} <= allowed
     assert new == zero_pdr(patch_bluealsa(old), BLUEALSA)
     assert segments(new)[-1][1][2] == BT_DROP_PAYLOAD
-    assert new[AAC_44K1] == 0 and manifest['bluealsa_sha256'] == sha(new)
+    assert manifest['bluealsa_sha256'] == sha(new)
     from bluealsa import check as check_bluetooth_drop
     check_bluetooth_drop(directory)
     from build import TLS_CA
@@ -453,18 +453,18 @@ def validate_assets(directory):
     off = fileoff(stock, WHEEL_TS_READ[0])
     assert struct.unpack_from('<I', stock, off)[0] == WHEEL_TS_READ[1]
     assert struct.unpack_from('<I', demo, off)[0] == jal(symbols(directory/'patch.elf')['ringnav_ts_read'])
-    # hciplayer's code (.text) differs from stock only in the VBR scan branch, now a nop, the 48 kHz EQ gates,
+    # hciplayer's code (.text) differs from stock only in the VBR scan branch, now a nop, the 48 kHz EQ gates, the MQA mode's branch,
     # the ID3v2 walker calls, now id3_gain (MP3 ReplayGain), the pause and idle loops' futex waits and their wakes, gapless MP3 allocation/pre-filter/last-frame
     # hooks, the USB DAC buffer's two stores, now nops, the wired unmute calls, now the DAC release wait,
-    # the DSF, DFF and ISO checks' stop stores, now jumps to probe_stop, and the preload's publish, its failure
+    # the DSF, DFF and ISO checks' stop stores, now hooks, and the preload's publish, its failure
     # stores, moved to its exit, and the cold path's clear of the same word; the forced EOF's store, now a hook;
     # the stores of the stop on the thread's other paths, the close handlers, the preload's open;
     # the FLAC seek's gate exit, no-sync scan and near-the-end steps.
-    from peq import VBR_SCAN, EQ_RATE_GATES, ID3_CALLS, PAUSE_WAIT, CMD_DONE, IDLE_WAIT, MP3_ALLOC, MP3_FILTER, MP3_CLOSE, MP3_READ, MP3_FILL, USB_BUFFER, DAC_RELEASE, PROBE_STOP, EXIT_HOLD, PRELOAD_PUBLISH, PRELOAD_FAILED, PRELOAD_FAIL_STORES, COLD_CLEAR, FORCED_EOF, STOP_SITES, STOP_NOPS, STOP_FILL, PRELOAD_CLOSE, FLAC_GATE, SEEK_NOSYNC, SEEK_WORDS, FLAC_META_EOF, MEDIA_INFO_NULL
+    from peq import VBR_SCAN, EQ_RATE_GATES, MQA_OFF, ID3_CALLS, PAUSE_WAIT, CMD_DONE, IDLE_WAIT, MP3_ALLOC, MP3_FILTER, MP3_CLOSE, MP3_READ, MP3_FILL, USB_BUFFER, DAC_RELEASE, PROBE_STOP, EXIT_HOLD, PRELOAD_PUBLISH, PRELOAD_FAILED, PRELOAD_FAIL_STORES, COLD_CLEAR, FORCED_EOF, STOP_SITES, STOP_STORES, STOP_NOPS, STOP_FILL, PRELOAD_CLOSE, FLAC_GATE, SEEK_NOSYNC, SEEK_WORDS, FLAC_META_EOF, MEDIA_INFO_NULL
     old, new = read('stock.squashfs', 'usr/bin/hciplayer'), read('rootfs.squashfs', 'usr/bin/hciplayer')
     off = fileoff(old, VBR_SCAN)
-    words = (*EQ_RATE_GATES, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF, *MEDIA_INFO_NULL)
-    gates = [fileoff(old, a) for a in (*(a for a, _, _ in (*words, *DAC_RELEASE, *PROBE_STOP, *STOP_SITES, STOP_FILL, *PRELOAD_CLOSE, FORCED_EOF, EXIT_HOLD, PRELOAD_PUBLISH, PRELOAD_FAILED, COLD_CLEAR, FLAC_GATE, SEEK_NOSYNC)), *ID3_CALLS, MP3_ALLOC, MP3_FILTER, MP3_READ,
+    words = (*EQ_RATE_GATES, MQA_OFF, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF, *MEDIA_INFO_NULL)
+    gates = [fileoff(old, a) for a in (*(a for a, _, _ in (*words, *DAC_RELEASE, *PROBE_STOP, *STOP_SITES, *STOP_STORES, STOP_FILL, *PRELOAD_CLOSE, FORCED_EOF, EXIT_HOLD, PRELOAD_PUBLISH, PRELOAD_FAILED, COLD_CLEAR, FLAC_GATE, SEEK_NOSYNC)), *ID3_CALLS, MP3_ALLOC, MP3_FILTER, MP3_READ,
                                        IDLE_WAIT[0], PAUSE_WAIT[0], CMD_DONE[0])]
     # The FLAC fast paths (tools/flac.py, on by default) patch hciplayer's sync calls and LPC/output pointers.
     from flac import patch_words as flac_words
@@ -488,7 +488,7 @@ def validate_assets(directory):
                            (MP3_FILL, ps['mp3_fill']),
                            *((a, jal(ps[name])) for a, _, name in DAC_RELEASE),
                            *((a, j(ps[name])) for a, _, name in (*PROBE_STOP, STOP_FILL, *PRELOAD_CLOSE, PRELOAD_PUBLISH, FLAC_GATE, SEEK_NOSYNC)),
-                           *((a, jal(ps[name])) for a, _, name in (*STOP_SITES, FORCED_EOF, EXIT_HOLD, PRELOAD_FAILED, COLD_CLEAR))):
+                           *((a, jal(ps[name])) for a, _, name in (*STOP_SITES, *STOP_STORES, FORCED_EOF, EXIT_HOLD, PRELOAD_FAILED, COLD_CLEAR))):
         assert struct.unpack_from('<I', new, fileoff(old, address))[0] == value
     # Include every excluded UI screen and saved-preference defaults in byte parity checks.
     paths = [l.removeprefix('squashfs-root/') for l in run('unsquashfs', '-l', directory/'stock.squashfs').splitlines()
@@ -587,7 +587,7 @@ def validate_assets(directory):
             assert not bad, (rel, bad)
         if rel not in changed:
             assert new == (default_config(original) if rel == DEFAULT_CONFIG else original), rel
-            assert rel != DEFAULT_CONFIG or new.endswith(b'NAVHIDE=0\n') and not original.endswith(b'\n'), rel  # a save's new section starts its own line
+            assert rel != DEFAULT_CONFIG or new.endswith(b'NAVHIDE=0\n'), rel  # a save's new section starts its own line (stock's own newline since V1.39)
             continue
         assert changed[rel] == dict(original_sha256=sha(original), sha256=sha(new))
         if '/raw/styles/' in rel:

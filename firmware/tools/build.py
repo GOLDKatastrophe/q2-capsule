@@ -144,6 +144,8 @@ HOOKS = {
     'playermore_page_init': (0x53da80, 'ringnav_playermore', 'playermore'),
     # Set Date and Set Time: the title and the selectors' changes, after stock's init (clock.c)
     'systemset_manualtime_page_init': (0x4cc93c, 'ringnav_manualtime', 'manualtime'),
+    # Date & Time: the 24-Hour row V1.39 dropped, on stock's TIME24H (clock.c)
+    'systemset_datetime_page_init': (0x4c67d4, 'ringnav_datetime', 'datetime'),
     # its cover match: MusicBrainz/Cover Art Archive and iTunes candidates, then stock's Kugou search
     'kugou_obtaincover': (0x51fa24, 'ringnav_cover_search', 'kugoucover'),
     'mclPrevSong': (0x5c404c, 'ringnav_prev', 'prev'),
@@ -349,7 +351,6 @@ TLS_CA = 'etc/tls-ca.pem'  # onlinematch.c tls_easy's roots
 # tightens the file a Reset's template copy left.
 WIFI_CONNECT = 'usr/bin/wifi_connect.sh'
 WPA_HOOK = (b'\twpa_supplicant -Dnl80211', b'\tumask 077\n\tchmod 600 $WPA_CONF\n\twpa_supplicant -Dnl80211')
-AAC_44K1 = 0x317b8
 # After its options, stock's main turns both A2DP profiles on whatever -p said: sh 0x101 over a2dp_source and a2dp_sink.
 # sb leaves a2dp_source on and a2dp_sink to -p, which the launcher passes unless Receive Audio is off.
 BT_SINK_DEFAULT = (0x403efc, 0xa4451580, 0xa0451580)
@@ -383,18 +384,16 @@ def default_config(config):
     for key in DEFAULT_CONFIG_OFF:
         check(config.count(b'\n%s=1\n' % key) == 1, 'Unexpected default config.ini')
         config = config.replace(b'\n%s=1\n' % key, b'\n%s=0\n' % key)
-    # Stock's ends without a newline, so the first section a save added came out as NAVHIDE=0[Q2POD], which no read
-    # finds: the first Q2 Pod setting saved after a reset was lost once.
-    return config if config.endswith(b'\n') else config + b'\n'
+    return config
 # toolsSetRtcTime's command, with its padding; -u keeps the RTC in UTC. See docs/internals.md#clock.
 RTC_WRITE = (b'hwclock -w\0\0', b'hwclock -wu\0')
-# network_checkstatus's command once Wi-Fi connects (its digit at file offset 0x3852bd): stock turns
+# toolsGetRtcTime's boot read (platform_init, once select_timezone has exported TZ), with its padding: -u reads the
+# RTC as the UTC RTC_WRITE keeps there, not as local time, which put the clock off by the zone's offset every boot.
+RTC_READ = (b'hwclock -s\0\0', b'hwclock -su\0')
+# network_checkstatus's command once Wi-Fi connects (its digit at file offset 0x389fdd): stock turns
 # the radio's power save (LPS) off for the whole connection; 2 restores the driver's own default,
 # PS_MODE_MAX. See docs/internals.md#battery.
 WIFI_LPS = (b'rtwpriv wlan0 pm_set lps=0\0', b'rtwpriv wlan0 pm_set lps=2\0')
-# The lock window's 12-hour clock format (after its 24-hour hh:mm, by clock_time): stock's HH:TT shows
-# "05:PM"; H:mm is the hour 1-12 unpadded and the minutes (tk_date_time_format_impl), "5:07".
-LOCK_CLOCK_12H = (b'hh:mm\0\0\0HH:TT\0', b'hh:mm\0\0\0H:mm\0\0')
 # Now Playing's info page: its one fill (0x53f798), a bal, becomes jal ringnav_np_info, which tidies the lines.
 NP_INFO_CALL = 0x540e28
 # Now Playing's 250 ms timer (0x541330): its call of the page update (0x540a28), a bal, becomes jal ringnav_np_tick,
@@ -439,7 +438,7 @@ STANDBY_WAKE = (0x505ed8, 0x0411ff1d, 0x24020001)
 # g_wheelmode. Q2 Pod's themes own the bar and every list's box, and its wheel is built on stock's Volume Mode (1): NAVHIDE's
 # sb stores $zero (the bar shown) and WHEELMODE's movz $v0, $zero, $v1 becomes li $v0, 1, whatever the keys hold. Neither
 # key is written, and stock's two rows are not offered (navigation.c ringnav_display, ringnav_systemset).
-NAV_SHOWN = (0x504b5c, 0xa0620000, 0xa0600000)
+NAV_SHOWN = (0x50860c, 0xa0620000, 0xa0600000)  # the sb in the delay slot of config_init's 36th memset, as before
 WHEEL_MODE = (0x508650, 0x0003100a, 0x24020001)
 # config_init reads SYSSET LANGUAGE (0 when missing, Simplified Chinese) with atoi into g_language, which awtk_configinit
 # hands switch_language at boot. Q2 Pod is English only (its Language row hidden, only en_US.bin rebuilt), so the atoi
@@ -462,11 +461,6 @@ SCAN_CENTRE = (0x4a2c4c, 0x14430009, 0x10000009)
 # V1.39's on_wm_keyup_before_fun applies Buttons lock on the lit lock window too (beqz g_lockscreen_pageflag past the lock).
 # Buttons lock stays the dark screen's (navigation.c lock_names), as V1.32's: the branch is taken always.
 KEYLOCK_LIT = (0x4f2db8, 0x10400010, 0x10000010)
-# V1.39's volume_dialog_on_keyup leaves at once with the screen off (beqz g_backlight_status), so a dark wheel tick over the
-# volume dialog falls through to on_wm_keyup_fun, which opens "dialog/volume_dialog" again: navigator_to looks an open window
-# up by that path, never its name "volume_dialog", so every tick stacked one more dialog and none changed the volume. Each
-# closes on its own 3 s only once on top, so the lit screen sat under them (#303). The dialog steps dark as V1.32's: no branch.
-VOL_DARK = (0x4a36b4, 0x10400045, 0)
 # Now Playing More's Artist info (0x53d41c) asks navigator_window_is_exist for "artistinfo_page" and "albuminfo_page", then
 # closes "localmusic/artistinfo_page" and "localmusic/albuminfo_page", the names it opens them by: navigator_close finds a
 # window by its own name (widget_child, a strcmp), which has no folder, so neither ever closed and a second artist page
@@ -474,8 +468,10 @@ VOL_DARK = (0x4a36b4, 0x10400045, 0)
 # the newer's strings, and the newer's freed them again (#303). Each close takes the name its check asked for, the addiu's
 # immediate (docs/internals.md#queue-menu). ponytail: only this handler opens an artist page over another (qm_goto's rows are
 # left out while one is open); a new opener must close the old page first, or the page's init wants the guard.
-# The names' addresses ("artistinfo_page", "albuminfo_page") give the words their low halves, so a rebase carries them.
-MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x78b6b4 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x77dd1c & 0xffff))
+# Each name is the tail of the path stock's word forms ("localmusic/" is 11 bytes), from the same register: since V1.39
+# the check's own "artistinfo_page" is out of an immediate's reach of the $s1 the open after it needs. The tails'
+# addresses give the words their low halves, so a rebase carries them.
+MORE_ARTIST_CLOSE = ((0x53d4f4, 0x26240cd8, 0x26240000 | 0x780ce3 & 0xffff), (0x53d520, 0x24840cbc, 0x24840000 | 0x780cc7 & 0xffff))
 # on_wm_idle_status, stock's idle callback (every UI pass), calls player_mainscheduling (jalr $t9), whose
 # mclAutoChange asks hciplayer for its status and waits for the answer: 40 to 125 round trips a second.
 # The call goes through ringnav_mainscheduling (navigation.c), which paces it (docs/internals.md#battery).
@@ -483,6 +479,9 @@ MAINSCHEDULING_CALL = (0x4f4ac4, 0x0320f809)
 # screen_action(0)'s bal disable_fb: with the lock screen on and no lock window up, the framebuffer goes black first
 # (lockscreen.c lockscreen_dark, docs/internals.md#lock-screen)
 LOCK_DARK_CALL = (0x5059f0, 0x0411f0c2)
+# saverscreen_battery_timer's jalr digit_clock_set_format(clock_time, "hh:mm"), the lock clock's one format since V1.39 (its
+# delay slot, the format, stays): jal lock_clock_format, which gives H:mm, "5:07", with 24-Hour off (lockscreen.c)
+LOCK_CLOCK_FORMAT = (0x542ba4, 0x0320f809)
 # mclStartPlayer's wired mute and sleep from the idle player (crossfade.c start_mute, docs/internals.md#wired-start).
 START_MUTE_CALL = (0x5c33f8, 0x0411fefa)  # bal mclSetMute; its delay slot (a0=1) stays
 START_SLEEP_CALL = (0x5c3410, 0x0320f809)  # jalr usleep, a0=100000
@@ -505,7 +504,7 @@ PLAYER_COVER = (0x52178c, 0x0320f809)
 # Stock's shared database connection is opened lazily by 0x5ccb00, and again after any exec error closes it: its
 # jalr sqlite3_open (lw $t9 = GOT[-0x544] at 0x5ccb30; a1 = the handle in the jalr's delay slot) becomes jal
 # stock_db_open, which sets a busy timeout on it, so stock's writers wait out playlist art's reader. Stock's own
-# PRAGMA auto_vacuum on the new connection (since V1.39) runs after it as before.
+# PRAGMA auto_vacuum on the new connection (since V1.36) runs after it as before.
 STOCK_DB_OPEN = (0x5ccb34, 0x0320f809)
 # player_get_id3info's jalr strcpy of the parsed path (lw $t9 at 0x523088), which every fresh parse reaches
 # before Now Playing's lines, becomes jal ringnav_id3_path: a CUE track without sheet tags takes its file's.
@@ -521,12 +520,12 @@ HSCROLL_LULL = (0x5ff908, 0x0320f809)
 # stock paints its start with the ellipsis the moment it reaches its end. The branch goes to the lull for
 # every label (b 0x5ff8e0): ringnav_hscroll_lull holds the end, and its end stops a single pass there.
 HSCROLL_ONCE = (0x5ff820, 0x1440002f, 0x1000002f)
-# Since V1.39 set_hscroll_label_attribute gives a label a loop_interval_distance of its own width (widget_set_prop_int,
+# Since V1.36 set_hscroll_label_attribute gives a label a loop_interval_distance of its own width (widget_set_prop_int,
 # its jalr): the text runs off the label and comes back in after that gap, without an end to hold. Q2 Pod's labels hold
 # at the start and the end and snap back (ringnav_hscroll_start, ringnav_hscroll_lull), so the call goes and the
 # distance stays at its default, -1, with which hscroll_label's range, timer and paint are V1.34's.
 HSCROLL_GAP = (0x4f25dc, 0x0320f809, 0)
-# The same function sets only_parent_focus in Menu Mode alone, and V1.39's Albums rows call it where V1.34's set a
+# The same function sets only_parent_focus in Menu Mode alone, and V1.36's Albums rows call it where V1.34's set a
 # focus flag outright: the list row's artist line (only_focus) and each grid cell's title (only_parent_focus). With
 # neither, those four labels would scroll by themselves as the page paints. Their calls (jalr, the lw $t9 before each)
 # become jal ringnav_album_label, which sets the flag after stock's call (navigation.c).
@@ -555,14 +554,14 @@ GRID_COVER = ((0x4f8edc, 0x4f8ed8, 'coverflow_album_cover'), (0x4f9fd8, 0x4f9fc8
 # guard; the words from the _setjmp's lw $t9 up to that jalr (nothing between them writes $v0); the guard; and the
 # stock ending it sends an error to (stock/demo/offsets.inc), with the words there.
 PNG_GUARDS = (
-    (0x5cd0bc, (0x8f99f950, 0x0320f809, 0xafa20020, 0x8fbc0010, 0x8fa40024, 0x8f99f8c8, 0x0320f809), 'png_read_guard',
-     'PNG_READ_FAIL', (0xafa00028, 0x8f99fb08, 0x00003025, 0x27a50020, 0x0320f809, 0x27a40024, 0x8fbc0010, 0x8f99faac,
+    (0x5cd0bc, (0x8f99f974, 0x0320f809, 0xafa20020, 0x8fbc0010, 0x8fa40024, 0x8f99f8c8, 0x0320f809), 'png_read_guard',
+     'PNG_READ_FAIL', (0xafa00028, 0x8f99fb2c, 0x00003025, 0x27a50020, 0x0320f809, 0x27a40024, 0x8fbc0010, 0x8f99faac,
                        0x0320f809, 0x8fa4002c, 0x1000ff7f)),
-    (0x5cf85c, (0x8f99f950, 0x0320f809, 0xafa20040, 0x8fbc0028, 0x8fa40044, 0x8f99f8c8, 0x0320f809), 'png_gray_guard',
-     'PNG_GRAY_FAIL', (0x8fbc0028, 0x8f99fb08, 0x00003025, 0x27a50040, 0x0320f809, 0x27a40044, 0x1000ffac, 0x8fbc0028)),
-    (0x5cfb0c, (0x8f99f950, 0x0320f809, 0xafa20038, 0x00008025, 0x8fbc0028, 0x8fa4003c, 0x8f99f8c8, 0x0320f809),
+    (0x5cf85c, (0x8f99f974, 0x0320f809, 0xafa20040, 0x8fbc0028, 0x8fa40044, 0x8f99f8c8, 0x0320f809), 'png_gray_guard',
+     'PNG_GRAY_FAIL', (0x8fbc0028, 0x8f99fb2c, 0x00003025, 0x27a50040, 0x0320f809, 0x27a40044, 0x1000ffac, 0x8fbc0028)),
+    (0x5cfb0c, (0x8f99f974, 0x0320f809, 0xafa20038, 0x00008025, 0x8fbc0028, 0x8fa4003c, 0x8f99f8c8, 0x0320f809),
      'png_rgb_guard', 'PNG_RGB_FAIL', (0x8fbc0028, 0x8fa20054, 0x0202102a, 0x1440000f, 0x8fa3004c, 0x8f99f7b4, 0x0320f809,
-                                       0x8fa4004c, 0x27a50038, 0x8fbc0028, 0x8f99fb04, 0x0320f809, 0x27a4003c, 0x8fbc0028,
+                                       0x8fa4004c, 0x27a50038, 0x8fbc0028, 0x8f99fb28, 0x0320f809, 0x27a4003c, 0x8fbc0028,
                                        0x8f99faac, 0x0320f809, 0x8fa40058, 0x1000feec, 0x24020001)),
 )
 # What png_gray_guard reads of toolsGrayPngConvRgbPng's frame: sw $v0, 0x54($sp), the height, and sw $v0, 0x4c($sp),
@@ -636,6 +635,10 @@ DROP_CACHES = ((0x5207b0, 0x3c1c0052, 0x03e00008), (0x5207b4, 0x279cf970, 0x0000
 # that has the sound, so each press would act twice. btinput_thread_run returns NULL on entry, as DROP_CACHES' thread
 # does, which its caller (0x639760) takes as no such device: the thread never starts.
 BT_INPUT = ((0x63d2d0, 0x3c1c0040, 0x03e00008), (0x63d2d4, 0x279c2e50, 0x00001025))
+# Stock V1.39's home_page_init adds a 200 ms timer (on_wm_timer_uartpoll) whose host_uart_poll opens /dev/ttyUSB0 when a
+# USB serial adapter is there and acts on its AT commands: outputs, Bluetooth connect and pair, a yes to every pairing code
+# (bt_auto_pair), volume, power, Wi-Fi. Each would change what Q2 Pod's own systems set, so the timer_add call goes.
+HOST_UART = (0x5389c0, 0x0320f809, 0)
 # Two threads started at boot polled a start flag with usleep(10000) for the life of the player: Baidu
 # Pan's (baidu_pthread_playurl) and Tidal's URL worker (after tidalGetFavoritesIdsThd), for pages Tether
 # never opens. Each poll call (jalr $25) becomes jal ringnav_stream_park (system.c), which parks the thread for good.
@@ -651,11 +654,11 @@ DARK_POLLS = ((0x5bf73c, 'ringnav_dark_usleep'), (0x4f8ba0, 'ringnav_dark_cover_
               (0x52171c, 'ringnav_dark_cover_usleep'))
 # Download Cover & Lyrics' accept (0x539a44) snprintfs cp -rf /tmp/oslyric_N "/mnt/mmc/.downpic/<name>" for
 # system(); that jalr snprintf becomes jal ringnav_lyric_save (onlinematch.c), which writes the lyrics beside
-# the song instead. The word before it, addiu $a2,$a2,0x67f0 (the format at 0x78b510), is pinned.
-LYRIC_SAVE_CALL, LYRIC_SAVE_FMT = 0x5372b8, (0x539fa4, 0x24c6b510)
+# the song instead. The word before it, addiu $a2,$a2,-0x4af0 (the format at 0x78b510), is pinned.
+LYRIC_SAVE_CALL, LYRIC_SAVE_FMT = 0x539fa8, (0x539fa4, 0x24c6b510)
 # The same function's other command, no lyrics chosen: rm -rf "/mnt/mmc/.downpic/<name>" for the same system().
 # Its jalr snprintf becomes jal ringnav_lyric_drop (onlinematch.c), which unlinks the copy itself. The call's delay
-# slot, addiu $a2,$a2,0x6814 (the format at 0x78b534), is pinned.
+# slot, addiu $a2,$a2,-0x4acc (the format at 0x78b534), is pinned.
 LYRIC_DROP_CALL, LYRIC_DROP_FMT = 0x53a02c, (0x53a030, 0x24c6b534)
 # player_parsecover_thd snprintfs cp -f "/mnt/mmc/.downpic/<file name>.jpg" '/tmp/externpic.jpg' for system() when
 # that pick exists. Its jalr snprintf becomes jal ringnav_cover_copy (onlinematch.c), which copies the file itself.
@@ -705,7 +708,7 @@ LABELS = tuple((k.encode(), o.encode(), n.encode()) for k, o, n in (
      'Playback is disabled without headphones. Please insert headphones.'),
     ('msg_no_storage', "Storage is full.Some songs couldn't be added.", "Storage is full. Some songs couldn't be added."),
     ('msg_actionnotsupport', 'Non-local songs,not currently supported', 'Non-local songs, not currently supported'),
-    ('system_prove', '技术证明', 'Certification'),  # About's regulatory row, Chinese in stock's English
+    ('system_prove', 'Technical Proof', 'Certification'),  # Settings' FCC ID row, in plain words
     ('genre', 'Genres', 'Genre'), ('player_era', 'Era', 'Year'), ('batch_addplaylist', 'Add to playlist', 'Add to Playlist'),
     ('msg_importplaylist', 'Import Playlist?', 'Import Playlists?'),  # it imports the whole folder
     ('scan_startscan', 'Scanning', 'Scan')))  # Scan specified folders' button; wifi_scan keeps its "Scanning"
@@ -962,7 +965,7 @@ def font_letters(data):
     the font is left alone. head keeps its stock timestamp, as in font_quotes, and post keeps no glyph names (format
     3.0), which stb_truetype, finding glyphs by cmap's ids, never reads."""
     # ponytail: marks sit at fixed offsets from the base's box (stb_truetype reads no GPOS), tuned on stock
-    # V1.39's font; a new base font needs them looked at again.
+    # V1.36's font; a new base font needs them looked at again.
     import unicodedata
     from fontTools.pens.ttGlyphPen import TTGlyphPen
     from fontTools.ttLib import TTFont
@@ -1544,6 +1547,7 @@ FUNCTIONS = {
  'get_wifisignal': ('int', 'void'),  # the status bar's Wi-Fi bars, 1-4; -1 when not connected
  'fwupdate_tf': ('int', 'void'),  # System Update's TF card update: battery check, confirm, flash
  'widget_set_tr_text': ('int', 'widget_t *, const char *'),
+ 'digit_clock_set_format': ('int', 'widget_t *, const char *'),  # the lock clock's (lockscreen.c lock_clock_format)
  # Podcasts and Audiobooks (navigation.c): folder_page's reload of g_folder_path, title and list rebuild
  'folder_reload_data': ('int', 'void'),
  'folder_reset_variable': ('int', 'void'),  # a fresh visit: layer 0, no path, enter history or CUE
@@ -1741,7 +1745,7 @@ def compile_payload(out):  # pragma: no mutate block
     run('clang',*FLAGS,'-c',out/'trampoline.S','-o',out/'trampoline.o')
     run('ld.lld','-m','elf32ltsmip','--gc-sections','-O2','--icf=safe','-T',ROOT/'src/ui/core/link.ld','-e','ringnav',
         *[f'--undefined={name}' for _, name, _ in HOOKS.values()], f'--undefined={GRADIENT_LEAF[2]}', '--undefined=ringnav_lrc_open',
-        f'--undefined={WM_PAINT_LEAF[2]}', f'--undefined={QUEUE_LEAF[2]}', f'--undefined={FONT_GLYPH_LEAF[2]}', '--undefined=ringnav_audio_extension', '--undefined=start_mute', '--undefined=start_sleep', '--undefined=ringnav_genre_copy', '--undefined=ringnav_lyric_save', '--undefined=ringnav_lyric_drop', '--undefined=ringnav_cover_copy','--undefined=ringnav_folder_rm','--undefined=ringnav_bootmode', '--undefined=lockscreen_access','--undefined=lockscreen_dark','--undefined=ringnav_ts_read',
+        f'--undefined={WM_PAINT_LEAF[2]}', f'--undefined={QUEUE_LEAF[2]}', f'--undefined={FONT_GLYPH_LEAF[2]}', '--undefined=ringnav_audio_extension', '--undefined=start_mute', '--undefined=start_sleep', '--undefined=lock_clock_format', '--undefined=ringnav_genre_copy', '--undefined=ringnav_lyric_save', '--undefined=ringnav_lyric_drop', '--undefined=ringnav_cover_copy','--undefined=ringnav_folder_rm','--undefined=ringnav_bootmode', '--undefined=lockscreen_access','--undefined=lockscreen_dark','--undefined=ringnav_ts_read',
         '--undefined=ringnav_stream_park', '--undefined=playlist_m3u_dir',
         '--undefined=coverflow_player_cover', '--undefined=coverflow_grid_cover', '--undefined=coverflow_album_cover', '--undefined=coverflow_folder_cover', '--undefined=headset_bt_init',
         '--undefined=headset_status_register', '--undefined=headset_bt_autolink', '--undefined=headset_bt_service', *[f'--undefined={guard[2]}' for guard in PNG_GUARDS],
@@ -1825,11 +1829,9 @@ def bt_silence():
     return assemble('bt_silence', BT_SILENCE, f'-DBUDGET={BT_SILENCE_SAMPLES}')
 
 def patch_bluealsa(raw):
-    """Offer AAC at 48 kHz only. A headset that opens the stream itself (AirPods out of the case)
-    picks 44.1 kHz, and bluealsa, still fed 48 kHz, drops about 8% of the AAC frames."""
+    """The A2DP Sink left to -p, DROP's flush in the control thread, and silence through a skip."""
     from ipod import patch_word
     image = bytearray(raw)
-    image[AAC_44K1] = 0
     address, old, new = BT_SINK_DEFAULT
     patch_word(image, address, old, new, 'Bluetooth profile default')
     # src/patches/bluealsa/bt_drop.S: DROP's flush in the control thread, and the rewind for each audited caller.
@@ -2026,11 +2028,11 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
     patch_word(patched, *NP_CENTRE, "Now Playing leaves Centre to stock's power-key handling")
     patch_word(patched, *SCAN_CENTRE, "Update Library's dialog leaves Centre to stock's power-key handling")
     patch_word(patched, *KEYLOCK_LIT, 'Buttons lock acts only with the screen off')
-    patch_word(patched, *VOL_DARK, 'The volume dialog steps with the screen off')
     for site in MORE_ARTIST_CLOSE:
         patch_word(patched, *site, "Artist info closes the artist and album pages it found")
     patch_word(patched, *MAINSCHEDULING_CALL, jal(ps['ringnav_mainscheduling']), 'player scheduling paced')
     patch_word(patched, *LOCK_DARK_CALL, jal(ps['lockscreen_dark']), 'screen off: black under the next lock screen')
+    patch_word(patched, *LOCK_CLOCK_FORMAT, jal(ps['lock_clock_format']), 'lock clock: 12-hour with 24-Hour off')
     patch_word(patched, *START_MUTE_CALL, jal(ps['start_mute']), 'natural start: no mute before the end')
     patch_word(patched, *START_SLEEP_CALL, jal(ps['start_sleep']), 'natural start: no sleep before the end')
     for address, old, new, fn in HOLD_KEYS:
@@ -2105,6 +2107,7 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
         patch_word(patched, address, old, new, 'keep the page cache')
     for address, old, new in BT_INPUT:
         patch_word(patched, address, old, new, "a headset's keys are read once, by the headset worker")
+    patch_word(patched, *HOST_UART, 'AT commands on a USB serial adapter are not read')
     for address, name in STREAM_POLL_CALLS:
         patch_word(patched, address, 0x0320f809, jal(ps[name]), 'stream threads park while idle')
     patch_word(patched, STANDBY_UMOUNT, 0x0320f809, jal(ps['ringnav_standby_umount']),
@@ -2132,7 +2135,7 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
     for entry in FOLDER_NAME:
         patch_word(patched, *entry, 'folder names are literal text')
     # The GOT loads Q2 Pod writes (FOLDER_NAME's, and tools/ipod.py's two): no stock word beside one names its slot, and
-    # V1.39 moved two of the three to other functions' slots. Each slot holds its function, or the build stops.
+    # V1.36 moved two of the three to other functions' slots. Each slot holds its function, or the build stops.
     for load, name in ((FOLDER_NAME[1][2], 'tk_strncpy'), (CLOSE_LOAD, 'navigator_close'), (DUMMY_LOAD, 'dummy_destroy')):
         check(word(raw_demo, GP + ((load & 0xffff) ^ 0x8000) - 0x8000) == syms[name],
               f"{name}: the GOT load written for it names another slot")
@@ -2192,10 +2195,10 @@ def build(zip_path, out, logo, dev=False, stock_flac=False, channel='stable', nu
     check(patched.count(b'V1.39\0') == 1, 'Version literal is not unique')
     patched = patched.replace(b'V1.39\0', version.encode()+b'\0')
     patched = patched.replace(*RTC_WRITE)
+    check(patched.count(RTC_READ[0]) == 1, 'Unexpected RTC read command')
+    patched = patched.replace(*RTC_READ)
     check(patched.count(WIFI_LPS[0]) == 1, 'Unexpected Wi-Fi power save command')
     patched = patched.replace(*WIFI_LPS)
-    check(patched.count(LOCK_CLOCK_12H[0]) == 1, 'Unexpected lock clock formats')
-    patched = patched.replace(*LOCK_CLOCK_12H)
     check(re.search(r'\.pdr +PROGBITS +0+ +0*%x +0*%x ' % PDR, run('readelf', '-SW', demo)) and
           all(p[1]+p[4] <= PDR[0] for _,p in segments(patched) if p[0] == 1), '.pdr: not the audited section')
     patched[PDR[0]:PDR[0]+PDR[1]] = bytes(PDR[1])

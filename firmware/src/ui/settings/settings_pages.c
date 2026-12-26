@@ -192,7 +192,8 @@ static const struct {
              { &lock_rows[1], "LOCKGROUND" },
              { &lock_rows[2], "LOCKSLIDER" },
              { &lock_rows[3], "LOCKRETURN" },
-             { &lock_rows[4], "LOCKWHEEL" } };
+             { &lock_rows[4], "LOCKWHEEL" },
+             { 0, 0 } };
 _Static_assert(sizeof pods / sizeof *pods == POD_COUNT, "a pods row per row");
 /* a row's choices: Artist albums and the lock screen's Background three, Standby limit four,
  * every other row two */
@@ -278,6 +279,7 @@ static void pod_text(int i) {
         { N_("Classic Slider") },
         { N_("Return Unlocks") },
         { N_("Wheel Unlocks") },
+        { N_("24-Hour") },
     };
     _Static_assert(sizeof names / sizeof *names == POD_COUNT, "a names entry per row");
     if (i == POD_CF_SORT) { /* the Sort card's words, as Cover Flow's page holds the row */
@@ -290,6 +292,7 @@ static void pod_text(int i) {
             : i == POD_CARMODE     ? g_carmode != 0
             : i == POD_COVERMODE   ? g_bigcovermode == 1
             : i == POD_FOLDERCOVER ? g_foldercover_flag != 0
+            : i == POD_TIME24H     ? g_time24h_flag != 0
             : pods[i].value        ? *pods[i].value
                                    : 0;
     const char *toggle = names[i][0] && !names[i][1] && i != POD_CF_REFRESH ? tr(names[i][0]) : 0;
@@ -317,6 +320,7 @@ static void pod_text(int i) {
     if (i == POD_CARMODE) widget_set_tr_text(st.pod_label[i], "system_carmode");
     if (i == POD_COVERMODE) widget_set_tr_text(st.pod_label[i], "playset_covermode");
     if (i == POD_FOLDERCOVER) widget_set_tr_text(st.pod_label[i], "playset_foldercover");
+    if (i == POD_TIME24H) widget_set_tr_text(st.pod_label[i], "timedate_24h");
 }
 /* Centre or tap toggles and saves. Charge limit takes effect on the next UI loop pass
  * (power_poll); Artists on the next load of an artist list, as
@@ -384,6 +388,9 @@ static int pod_click(void *ctx, event_t *event) {
     } else if (i == POD_FOLDERCOVER) {
         g_foldercover_flag = !g_foldercover_flag;
         write_int_config(g_foldercover_flag, "PLAYSET", "FOLDERCOVER");
+    } else if (i == POD_TIME24H) { /* the status bar's clock_show sees the flag change itself */
+        g_time24h_flag = !g_time24h_flag;
+        write_int_config(g_time24h_flag, "SYSSET", "TIME24H");
     } else {
         int *value = pods[i].value;
         *value = (*value + 1) % pod_choices(i);
@@ -494,7 +501,7 @@ static const unsigned char library_order[] = {
     8 /* Hide Hi-Res */, 9 /* Cover Flow */,
 };
 /* Stock's System page is two of Home's settings categories (ringnav_systemset): Connections, its
- * Wireless and Network rows alone, and System, device maintenance with About last. Stock's
+ * Wireless and Network rows alone, and System, device maintenance, About, then stock's Certification. Stock's
  * Wheel Function, In-Vehicle, General and System stay hidden, its page left whole: the wheel is
  * Q2 Pod's (tools/build.py WHEEL_MODE), Power and Controls have In-Vehicle's, Key tone's and
  * Buttons lock's rows (pod_click, and the keylock page row), and the rows stock moved to System
@@ -504,15 +511,16 @@ static const unsigned char sysset_order[] = {
     2 /* Network: Connections' */,
     3 /* Display, hidden: Home's Display */,
     4 /* Power */,
-    9 /* Date and time */,
+    10 /* Date and time */,
     0 /* Language, with a language pack */,
-    10 /* Update */,
-    11 /* Reset */,
+    11 /* Update */,
+    12 /* Reset */,
     5 /* Wheel Function, hidden */,
     6 /* In-Vehicle, hidden */,
     7 /* General, hidden */,
     8 /* System, hidden */,
-    12 /* About */,
+    13 /* About */,
+    9 /* Certification: V1.39's FCC ID page */,
 };
 
 /* Folder Root (Q2POD FOLDERROOT): the card's top-level folder Home's Folder opens in, "" the card

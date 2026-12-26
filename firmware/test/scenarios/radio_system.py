@@ -36,19 +36,19 @@ print('Boot logo: mount edges, validation, rotation, unchanged bytes and failed 
 
 # System boot row: regular-file gating, persisted choice and transactional failures.
 
-# System settings: stock V1.39's nine rows, its Language (English only for now), Wheel Function, In-Vehicle, General and System hidden, which the wheel
+# System settings: stock V1.39's ten rows, its Language (English only for now), Wheel Function, In-Vehicle, General and System hidden, which the wheel
 # skips (Controls is Home's category now); the four rows stock moved to its System page, opening stock's pages, so the
-# list reads as it did.
+# list reads as it did, Certification after About.
 for _ in (0,):
     m=BootMachine({}); m.restack=True
     m.handlers[int(manifest['patch_symbols']['stock_systemset_trampoline'],16)]='stock_systemset'
-    entries=[m.entry(0) for _ in range(9)]
+    entries=[m.entry(0) for _ in range(10)]
     view=m.node('scroll_view','scroll_view_sysset',entries.copy())
     m.top=m.node('window','sysset_page',[m.node('list_view','list_view_sysset',[view])])
     assert m.call(address=HOOKS['systemset_sysset_page_init'][0],args=(m.top,5,0,0),gap=0)==0
-    kids=m.nodes[view]['children']; assert len(kids)==13
-    assert [kids.index(e) for e in entries]==[5,0,1,2,3,8,9,10,11]  # Language, hidden, after Date and Time; the hidden four before About
-    assert [m.nodes[e]['visible'] for e in entries]==[0,0,0,0,1,0,0,0,0]  # Wireless, Network and Display: Home's categories
+    kids=m.nodes[view]['children']; assert len(kids)==14
+    assert [kids.index(e) for e in entries]==[5,0,1,2,3,8,9,10,11,13]  # Language, hidden, after Date and Time; the hidden four before About; Certification last
+    assert [m.nodes[e]['visible'] for e in entries]==[0,0,0,0,1,0,0,0,0,1]  # Wireless, Network and Display: Home's categories
     date,update,reset,about=(m.nodes[kids[i]]['children'][0] for i in (4,6,7,12))
     for b,key,page in ((date,'system_time','systemset/datetime_page'),(update,'system_update','systemset/fwupdate_page'),(reset,'system_reset','systemset/reset_page'),(about,'system_about','systemset/about_page')):
         f,ctx=m.handler(b,O['EVT_CLICK']); assert m.nodes[m.nodes[b]['children'][1]]['text']==key and m.nodes[m.nodes[b]['children'][0]]['image']==key
@@ -87,7 +87,7 @@ def lang_page(m):
     return buttons,[(m.nodes[m.nodes[b]['children'][0]]['image'],m.nodes[m.nodes[b]['children'][1]]['text']) for b in buttons]
 for files,shown in ((LANG_CARD,1),({k:v for k,v in LANG_CARD.items() if k.endswith('q2app')},0),({},0)):
     m=lang_machine(files)
-    entries=[m.entry(0) for _ in range(9)]
+    entries=[m.entry(0) for _ in range(10)]
     view=m.node('scroll_view','scroll_view_sysset',entries.copy())
     m.top=m.node('window','sysset_page',[m.node('list_view','list_view_sysset',[view])])
     assert m.call(address=HOOKS['systemset_sysset_page_init'][0],args=(m.top,5,0,0),gap=0)==0

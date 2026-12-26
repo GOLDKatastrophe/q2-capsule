@@ -280,7 +280,7 @@ static inline int arc_out(int r, int y) {
 #define HSCROLL_TEXT_W 0x94     /* its measured text width: hscroll_label_get_range */
 #define HSCROLL_TIMER 0xa4      /* its running timer's id; 0 stopped (stock paints the ellipsis) */
 /* Every pass's fastest pace, 0.05f px per ms: stock Now Playing's title and artist (0x540c08); its
- * set_hscroll_label_attribute sets the same since V1.39 (0.1 before), some pages 0.2. As float bits,
+ * set_hscroll_label_attribute sets the same since V1.36 (0.1 before), some pages 0.2. As float bits,
  * which order as their values for any positive float. */
 #define HSCROLL_PACE 0x3d4ccccd
 #define TIMER_CTX 0x20          /* timer_info_t.ctx: stock's hscroll lull reads its label there */
@@ -327,7 +327,7 @@ static inline int arc_out(int r, int y) {
 #define LIST_VIEW_LAYOUT_SLOT 0x93faec /* its vtable slot (vtable 0x93fae4 + 8) */
 #define LIBRARY_ROW_BODY 0x539060      /* localmusic_page_init's row body immediate (ipod.json) */
 #define LIBRARY_ROW_ICON_X 0x539198    /* its icon x (art_inset) */
-#define IMAGE_DRAW_SCALE_DOWN 5        /* "scale_down" in the stock draw type table @0x93ae54 */
+#define IMAGE_DRAW_SCALE_DOWN 5        /* "scale_down" in the stock draw type table @0x94047c */
 #define IMAGE_DRAW_CENTER 1            /* "center", the same table */
 /* iPod fast-scroll letter: the selected row's first character in white, LETTER_PX high, on a
  * LETTER_BOX square of the stock dark surface at LETTER_ALPHA, centred over the list. */
@@ -644,7 +644,7 @@ static inline int arc_out(int r, int y) {
 /* Where coverflow.c's PNG guards send a libpng error: one of stock's own endings in each routine. */
 #define PNG_READ_FAIL 0x5cd1c0 /* the embedded-PNG reader (0x5ccf8c), out of memory: the read structs destroyed, the file closed, no picture */
 #define PNG_GRAY_FAIL 0x5cf904 /* toolsGrayPngConvRgbPng (0x5cf74c), a cover that isn't gray: lw $gp, the read structs destroyed, the file closed, -1 */
-#define PNG_RGB_FAIL 0x5cbc00  /* and its last steps after writing one: lw $gp, the rows freed from $s0 on, the write structs destroyed, the file closed */
+#define PNG_RGB_FAIL 0x5cfb98  /* and its last steps after writing one: lw $gp, the rows freed from $s0 on, the write structs destroyed, the file closed */
 /* mclUsbAudioSetVol (0x5c2798): the USB DAC's volume control, -1 before the first set, -2 when it
  * has none and hciplayer's soft volume (mcl-softvolflag) applies instead (0x5be648 opens hw:1). */
 #define USB_MIXER 0xa55c84

@@ -43,12 +43,16 @@ AO_INIT_SLOT, AO_INIT = 0x890b1c, 0x4389b8
 # Its uninit slot (stock 0x4386bc), which becomes ao_uninit: it notes a file played to its end, so ao_init drains
 # that track's last audio before a reopen, and a skip stays mute-first (peq_player.c).
 AO_UNINIT_SLOT, AO_UNINIT = 0x890b20, 0x4386bc
+# reinit_audio_chain probes each FLAC and PCM stream for MQA again (V1.39) and runs every probed one through the MQA
+# decoder, after the filters, whether it is MQA or not. Its decode mode 2 skips probe and decoder, and demo never sends a
+# mode: the branch on mode 2 is taken always, as V1.36 behaved (docs/internals.md#mqa-detection).
+MQA_OFF = (0x42eb08, 0x10e500b8, 0x10000000 | 0x10e500b8 & 0xffff)  # beq $a3, $a1 (mode 2) -> b
 # Stock skips the equalizer above 48 kHz (address, stock word, patched word); see docs/internals.md.
 EQ_RATE_GATES = ((0x42cf20, 0x8c42b270, 0),            # mpctx: the three loads below fed only that gate, and faulted with
                  (0x42cf24, 0x8c42002c, 0),            # no sh_audio (docs/internals.md#music-info-between-songs)
                  (0x42cf28, 0x8c42003c, 0),            # sh_audio's rate
                  (0x42cf30, 0x10400098, 0),            # beqz $v0 to "setequalizer off" -> nop
-                 (0x42fdbc, 0x1440003b, 0x1000002a))   # bnez $v0 to the insert -> b
+                 (0x42fdbc, 0x1440003b, 0x10000000 | 0x1440003b & 0xffff))   # bnez $v0 to the insert (jal 0x42920c) -> b
 # ao_alsa's init (0x4389b8) asks for a 500 ms buffer (0x438a6c) but cuts it to 100 ms on output way 2, a USB
 # DAC: two branch delay slots store 100000 us and become nops, so USB keeps 500 ms.
 # ponytail: where hciplayer scales a USB DAC's volume itself, a change now lags up to 500 ms, not 100 ms.
@@ -62,13 +66,14 @@ DAC_RELEASE = ((0x4391e0, 0x0c2b74c0, 'dac_ioctl'),   # end of init: jal ioctl
                (0x43b47c, 0x0c2b7258, 'ao_write'))    # play: jal snd_pcm_writei; every write off Bluetooth looks for a dry PCM; an unpause writes these frames again
 # The DSF, DFF and ISO checks' failure exits store the global stop: on the preload thread they don't (peq_player.c,
 # docs/internals.md#a-bad-file-next): (address, stock word, hook). The delay slot's lui stays, unused.
-PROBE_STOP = ((0x47b6fc, 0xac641e74, 'probe_stop_dsf'),  # sw $a0, 0x1e74($v1)
-              (0x47a684, 0xac641e74, 'probe_stop_dff'),
-              (0x479100, 0xac6422b4, 'probe_stop_iso'))
+PROBE_STOP = ((0x479100, 0xac6422b4, 'probe_stop_iso'),)  # sw $a0, 0x22b4($v1)
+# V1.39's DSF and DFF checks store mid-function, two stores each: `sw $v1, 0x22b4($v0)`, the second lui in its delay slot.
+STOP_STORES = ((0x47cb6c, 0xac4322b4, 'stop_dsf'), (0x47d32c, 0xac4322b4, 'stop_dsf'),
+               (0x47b47c, 0xac4322b4, 'stop_dff'), (0x47b7c8, 0xac4322b4, 'stop_dff'))
 # The rest that can run on the thread: a base from a hook in place of the first lui, the second lui gone. The fill's own.
 STOP_SITES = ((0x479030, 0x3c0200b1, 'stop_iso'), (0x480d34, 0x3c0200b1, 'stop_aac'), (0x483254, 0x3c0200b1, 'stop_asf'))
 STOP_NOPS = ((0x479040, 0x3c0200b1, 0), (0x480d40, 0x3c0200b1, 0), (0x483260, 0x3c0200b1, 0))
-STOP_FILL = (0x46c674, 0xac4322b4, 'stop_fill')  # sw $v1, 0x1e74($v0)
+STOP_FILL = (0x46c674, 0xac4322b4, 'stop_fill')  # sw $v1, 0x22b4($v0)
 # The header's length ends a track only when it's an MP3's Xing or Info frame count: stock's EOF once the position passed
 # it by 1 s, on a file (docs/internals.md#forced-eof). Every other length was an estimate, and cut real audio.
 FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
@@ -76,10 +81,10 @@ FORCED_EOF = (0x42331c, 0xac850014, 'forced_eof')  # sw $a1, 0x14($a0)
 EXIT_HOLD = (0x422734, 0x3c040089, 'exit_hold')  # lui $a0, 0x89
 # A preload the song outran doesn't publish its stale context (peq_player.c, docs/internals.md#a-preload-too-late):
 # the thread's store of 2, the three failure stores of -1, moved to the failure exit, and the cold path's clear.
-PRELOAD_PUBLISH = (0x42bb78, 0xac442228, 'preload_publish')  # sw $a0, 0x1de8($v0)
+PRELOAD_PUBLISH = (0x42bb78, 0xac442228, 'preload_publish')  # sw $a0, 0x2228($v0)
 PRELOAD_FAILED = (0x42bc04, 0x00001025, 'preload_failed')    # move $v0, $zero
-PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac432228, 0), (0x42bc4c, 0xac432228, 0), (0x42bc74, 0xac432228, 0))  # sw $v1, 0x1de8($v0)
-COLD_CLEAR = (0x421a9c, 0xac602228, 'cold_clear')            # sw $zero, 0x1de8($v1)
+PRELOAD_FAIL_STORES = ((0x42bbe0, 0xac432228, 0), (0x42bc4c, 0xac432228, 0), (0x42bc74, 0xac432228, 0))  # sw $v1, 0x2228($v0)
+COLD_CLEAR = (0x421a9c, 0xac602228, 'cold_clear')            # sw $zero, 0x2228($v1)
 # mcl-closegapless and the direct stop while the thread runs: 1 becomes 3, so what it was opening isn't played.
 PRELOAD_CLOSE = ((0x42c2c4, 0x24030002, 'preload_close'), (0x42c9f4, 0x24030002, 'preload_stop'))  # li $v1, 2
 # A FLAC seek keeps the file's end (peq_player.c, docs/internals.md#a-flac-seek-near-the-end): the decoder's seek
@@ -288,7 +293,7 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
                       '.data : { *(.data*) *(.sdata*) } .bss : { *(.bss*) *(.sbss*) } '
                       '__end = .; /DISCARD/ : { *(.comment) *(.note*) *(.pdr) *(.mdebug*) '
                       '*(.MIPS.abiflags) *(.reginfo) } }')
-    jal_hooks = (*DAC_RELEASE, PRELOAD_FAILED, FORCED_EOF, EXIT_HOLD, *STOP_SITES, COLD_CLEAR)
+    jal_hooks = (*DAC_RELEASE, PRELOAD_FAILED, FORCED_EOF, EXIT_HOLD, *STOP_SITES, *STOP_STORES, COLD_CLEAR)
     j_hooks = (*PROBE_STOP, PRELOAD_PUBLISH, STOP_FILL, *PRELOAD_CLOSE, FLAC_GATE, SEEK_NOSYNC)
     run('ld.lld', '-m', 'elf32ltsmip', '--gc-sections', '-T', script, '-e', 'peq_open', '--undefined=mp3_seek', '--undefined=id3_gain',
         '--undefined=mp3_private_alloc', '--undefined=mp3_filter_entry', '--undefined=mp3_close', '--undefined=mp3_read', '--undefined=mp3_fill',
@@ -311,7 +316,7 @@ def patch_player(raw, out, flac_fast_paths=False):  # pragma: no mutate block
         patch_word(data, a, s, jal(ps[n]), n)
     for a, s, n in j_hooks:
         patch_word(data, a, s, j(ps[n]), n)
-    for a, s, v in (*EQ_RATE_GATES, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF,
+    for a, s, v in (*EQ_RATE_GATES, MQA_OFF, *USB_BUFFER, *PRELOAD_FAIL_STORES, *STOP_NOPS, *SEEK_WORDS, *FLAC_META_EOF,
                     *MEDIA_INFO_NULL, LAVF_PRIV, MOV_EDITS):
         patch_word(data, a, s, v, 'player word')
     patch_word(data, SEEK_SLOT, STOCK_SEEK, ps['mp3_seek'], 'Audio demuxer seek slot')

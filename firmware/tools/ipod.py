@@ -951,8 +951,8 @@ def sized_art(data, size):
 # Tether's settings rows lead with tonal tiles (design/tether-settings.html, the kit): a 32 px rounded square, r 9, in
 # its category's colour at 30% on black, stock's own white pictogram on it in the colour mixed 55% toward white. One
 # colour a category (Home's Settings list), so a page's rows read as one family; the rows choose their icons by it.
-SET_HUES = {'sound': 0xd9475f, 'library': 0xc9762a, 'display': 0x3d63c9, 'controls': 0x8a9d7c,
-            'connections': 0x2f86ad, 'system': 0x6bb330}
+SET_HUES = {'sound': 0xd9475f, 'library': 0xc9762a, 'display': 0x3d63c9, 'controls': 0x8a4fc4,
+            'connections': 0x2f86ad, 'system': 0x6b7380}
 SET_ICON_KIND = {
     **dict.fromkeys(('playset_balance', 'playset_bootvol', 'playset_dsdoutput', 'playset_eq', 'playset_filter',
                      'playset_gain', 'playset_gapless', 'playset_maxvol', 'playset_memplay', 'playset_noplay',
@@ -1221,7 +1221,7 @@ def set_assets(cat, g):
 
 # The GOT loads patch_code writes, of stock's navigator_close and dummy_destroy. No stock word beside one names its slot,
 # and a slot moves with each stock build: tools/build.py checks that each still holds its function.
-CLOSE_LOAD, DUMMY_LOAD = 0x8f99a914, 0x8f99ea00
+CLOSE_LOAD, DUMMY_LOAD = 0x8f99a91c, 0x8f99ea24
 
 
 def patch_code(data, symbols):

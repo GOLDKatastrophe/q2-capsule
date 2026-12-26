@@ -3,13 +3,13 @@
 # the emulator (load_firmware) or the player's card.
 #   dev/build-firmware.sh            a --dev test build -> ../builds/tether-dev/update.tar
 #   dev/build-firmware.sh release    a release build    -> ../builds/tether-release/update.tar
-# Needs Shanling's stock "Q2 Firmware V1.36.zip" in ../stock/ (https://en.shanling.com/download/150).
+# Needs Shanling's stock "Q2 Firmware V1.39.zip" in ../stock/ (https://en.shanling.com/download/150).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 Q2=$(dirname "$REPO")   # the repo's parent: stock/, builds/
 export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH
-ZIP=$(ls "$Q2"/stock/*.zip 2>/dev/null | head -1)
-[ -n "$ZIP" ] || { echo "Put Shanling's 'Q2 Firmware V1.36.zip' in $Q2/stock/ first (https://en.shanling.com/download/150)" >&2; exit 1; }
+ZIP=$(ls "$Q2/stock/Q2 Firmware V1.39.zip" 2>/dev/null | head -1)
+[ -n "$ZIP" ] || { echo "Put Shanling's 'Q2 Firmware V1.39.zip' in $Q2/stock/ first (https://en.shanling.com/download/150)" >&2; exit 1; }
 KIND=${1:-dev}
 FLAGS=(); [ "$KIND" = dev ] && FLAGS=(--dev)
 [ -n "${Q2_BUILD:-}" ] && FLAGS+=(--build-number "$Q2_BUILD")   # a shallow clone has none of its own

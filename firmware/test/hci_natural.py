@@ -109,12 +109,19 @@ def setup():
                         '-ac', '2', '-c:a', 'pcm_s16le', aud/f'{name}.wav'], check=True)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', aud/f'{name}.wav', '-c:a', 'flac', aud/f'{name}.flac'], check=True)
     # DSD: a DSF whose header states half its samples
-    def dsf(name, samples):
+    def dsf(name, samples, head=28):
         body = random.Random(3).randbytes(4096 * 2 * 690)  # 5 s
-        (aud/name).write_bytes(b'DSD ' + struct.pack('<QQQ', 28, 92 + len(body), 0) + b'fmt ' + struct.pack('<QIIIIIIQI', 52, 1, 0, 2, 2, 2822400, 1, samples, 4096) +
+        (aud/name).write_bytes(b'DSD ' + struct.pack('<QQQ', head, 92 + len(body), 0) + b'fmt ' + struct.pack('<QIIIIIIQI', 52, 1, 0, 2, 2, 2822400, 1, samples, 4096) +
                                bytes(4) + b'data' + struct.pack('<Q', 12 + len(body)) + body)
     dsf('whole.dsf', 690 * 4096 * 8)
     dsf('under.dsf', 345 * 4096 * 8)
+    dsf('magic.dsf', 690 * 4096 * 8, head=27)  # DSD's magic, a header of the wrong size: the DSF check stores the stop
+    def dff(name, rate):  # a DSDIFF of 2 channels: FS, CHNL, CMPR (an even-length name), then the DSD chunk
+        ck = lambda tag, data: tag + struct.pack('>Q', len(data)) + data
+        prop = b'SND ' + ck(b'FS  ', struct.pack('>I', rate)) + ck(b'CHNL', struct.pack('>H', 2) + b'SLFTSRGT') + ck(b'CMPR', b'DSD \x0fnot compressed.')
+        (aud/name).write_bytes(ck(b'FRM8', b'DSD ' + ck(b'FVER', struct.pack('>I', 0x01050000)) + ck(b'PROP', prop) +
+                                  ck(b'DSD ', random.Random(4).randbytes(4096 * 2 * 690))))
+    dff('rate.dff', 44100)  # a rate no DSD has: the DFF check stores the stop
 
 
 class Player:
@@ -185,8 +192,9 @@ def seam():
     check(p.opened('b.flac') == 1, 'seam: b opened once, by the preload')
 
 
-def bad_next(name, site=None):
-    """The next file opens and fails its probe: a plays to its last frame, then the player reports."""
+def bad_next(name, site=None, to_lavf=False):
+    """The next file opens and fails its probe: a plays to its last frame, then the player reports. to_lavf: no check
+    stores the stop for it (V1.39's DSF and DFF checks store only past their magic), so the list reaches lavf."""
     p = Player()
     tids, lavf, hit, forced = set(), [], [], []
     p.e.watch_fn(0x422428, lambda e: tids.add(e.cur.tid))
@@ -206,7 +214,7 @@ def bad_next(name, site=None):
         p.e.send_cmd('{player-status\\request}')
         return b'error' in said
     check(p.until(reported, SECONDS + 1), f'{name}: reported: {said[-60:]}')
-    check(not [t for t in lavf if t != 1], f'{name}: the thread gave up before the list reached lavf ({lavf})')
+    check(bool([t for t in lavf if t != 1]) == to_lavf, f'{name}: the thread {"reached" if to_lavf else "gave up before"} lavf ({lavf})')
     check(forced[::2] == forced[1::2], f"{name}: a forced check leaves its caller's $18 ({forced})")
     if site: check([t for t in hit if t != 1], f'{name}: the thread reached {site:#x} ({hit})')
     check(not stopped[0], f'{name}: the stop flag stays clear while a plays')
@@ -277,7 +285,7 @@ def metadata_cut():
 def music_info_no_stream():
     """get-music-info, on the command thread, while the main thread has no sh_audio: the no-stream reply, not a fault. The loads
     are forced to NULL on that thread alone, since the race itself can't be timed here. Stock faults at 0x42c0f4, then 0x42c0c4."""
-    for name, load, length in ('sh_audio', 0x42c0c8, 1), ('mpctx after the length call', 0x42c5c8, 0):
+    for name, load, length in ('sh_audio', 0x42c0c8, 1), ('mpctx after the length call', 0x42c5e8, 0):
         p = Player()
         p.song('a.flac')
         p.run(1)
@@ -293,7 +301,7 @@ def music_info_no_stream():
 
 
 def eq_enable_no_stream():
-    """mcl-seteq's enable with nothing playing: no sh_audio to read. Stock faults at 0x42cf24 or 0x42cf08. A song then plays."""
+    """mcl-seteq's enable with nothing playing: no sh_audio to read. Stock faults at 0x42cf24 or 0x42cf28. A song then plays."""
     p = Player()
     p.eq()
     p.run(0.2)
@@ -763,11 +771,13 @@ if __name__ == '__main__':
     failures = []
     setup()
     seam()
-    bad_next('junk.flac')
-    bad_next('empty.flac')
-    bad_next('junk.dff')
-    bad_next('junk.iso')
-    bad_next('big.flac')
+    bad_next('junk.flac', to_lavf=True)
+    bad_next('empty.flac', to_lavf=True)
+    bad_next('junk.dff', to_lavf=True)
+    bad_next('junk.iso', to_lavf=True)
+    bad_next('big.flac', to_lavf=True)
+    bad_next('magic.dsf', 0x47cb6c)
+    bad_next('rate.dff', 0x47b47c)
     bad_next('big.aac', 0x480d34)
     bad_next('nostreams.wma', 0x483254)
     iso_no_tracks()

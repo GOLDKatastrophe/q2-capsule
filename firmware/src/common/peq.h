@@ -347,6 +347,7 @@ enum {
                        flat */
     POD_LOCKRETURN, /* the Lock Screen's Return Unlocks: 1 (default) Return unlocks, 0 nothing */
     POD_LOCKWHEEL, /* At a Glance's Wheel Unlocks: 1 the wheel moves the knob, 0 (default) volume */
+    POD_TIME24H,   /* Date & Time's 24-Hour: stock's g_time24h_flag (SYSSET TIME24H), clock.c */
     POD_COUNT
 };
 int pod_value(int i);
@@ -525,7 +526,7 @@ static inline int script_cjk(unsigned c) {
 }
 /* c's capital for small capitals: Unicode's simple capital of each letter of ASCII,
  * Latin-1 and Latin Extended-A but µ and ſ, of ơ ư, Cyrillic and Vietnamese's letters with tone
- * marks; anything else (Greek too) is c. ponytail: checked on stock V1.39's font after font_letters
+ * marks; anything else (Greek too) is c. ponytail: checked on stock V1.36's font after font_letters
  * (tools/build.py): where it has the small letter it has the capital (of Cyrillic from U+0492 it
  * has neither case); a new base font, or a new range here, needs the same check: a capital the font
  * lacks draws nothing. */
