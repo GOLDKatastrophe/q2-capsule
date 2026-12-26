@@ -10,8 +10,8 @@ from conftest import Files
 from test_nav_painters import click, g, label_of, system_update
 from test_onlinematch import Net
 
-BASE = 'https://github.com/nullsumme/q2-tether/releases/download/updates/'
-TAR_URL = 'https://github.com/nullsumme/q2-tether/releases/download/fw-v0.2.0/update.tar'
+BASE = 'https://github.com/GOLDKatastrophe/q2-capsule/releases/download/updates/'
+TAR_URL = 'https://github.com/GOLDKatastrophe/q2-capsule/releases/download/fw-v0.2.0/update.tar'
 MB = 1 << 20
 
 
@@ -112,7 +112,7 @@ def test_the_installed_build_is_the_newest(fw):
     assert q2.text(q2.check) == 'Checking…' and q2.tick() == 8  # RET_REPEAT while it runs
     assert q2.finish() == 0
     assert q2.net.urls == [BASE + 'firmware-stable.json']
-    assert q2.text(q2.check) == 'Up to Date' and q2.toasts == ['Tether is up to date']
+    assert q2.text(q2.check) == 'Up to Date' and q2.toasts == ['Q2 Capsule is up to date']
 
 
 def test_an_older_build_of_the_same_channel_is_not_offered(fw):

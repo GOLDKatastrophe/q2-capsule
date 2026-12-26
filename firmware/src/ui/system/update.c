@@ -13,7 +13,7 @@
 #include "ui/core/navigation.h"
 #include "common/sha256.h"
 
-#define UPDATE_BASE "https://github.com/nullsumme/q2-tether/releases/download/updates/"
+#define UPDATE_BASE "https://github.com/GOLDKatastrophe/q2-capsule/releases/download/updates/"
 #define UPDATE_CONFIG "/mnt/data/config.ini"
 #define UPDATE_TAR "/mnt/mmc/update.tar"
 #define UPDATE_PART "/mnt/mmc/.tether-update.part"
@@ -291,7 +291,7 @@ static int up_wait(const void *unused) {
         pthread_join(up.thread, 0);
         up.thread = 0;
         up_show();
-        if (up.phase == UP_LATEST) toast(tr("Tether is up to date"));
+        if (up.phase == UP_LATEST) toast(tr("Q2 Capsule is up to date"));
     }
     if (up.install) {
         up_install();

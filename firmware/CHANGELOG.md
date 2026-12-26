@@ -10,6 +10,7 @@ it to the version.
   follows Q2 Pod's (DiamondBond/q2-pod, GPL-3.0).
 - Settings > System ends with Certification, Shanling's FCC ID page. Date & Time keeps its 24-Hour switch, which
   V1.39 dropped.
+- Check for Updates asks Q2 Capsule's own releases, not Tether's.
 
 ## 1.0.0
 

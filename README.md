@@ -4,7 +4,8 @@ A click-wheel firmware for the Shanling Q2: ten looks, each light and dark, on S
 
 Q2 Capsule is a fork of [Tether](https://github.com/nullsumme/q2-tether), which grew from
 [Q2 Pod](https://github.com/DiamondBond/q2-pod); its move to V1.39 uses Q2 Pod's work. All three are GPL-3.0.
-It is not released, and has not been tried on a real Q2. `Q2_THEME=wheel dev/build-firmware.sh` builds it.
+There is nothing to download yet, and it has not been tried on a real Q2. Its Check for Updates asks this
+repository, never Tether's. `Q2_THEME=wheel dev/build-firmware.sh` builds it.
 It works with Tether's companion app, Q2-Tether. Everything below is Tether's own README.
 
 ---
