@@ -2,9 +2,9 @@
 from q2emu import *
 
 # About: FW. Version shows the stock firmware's version again, not the updater tag in demo's
-# literal, and a CFW. Version row follows it. Stock's own row builder (0x4c0de4) builds Model and FW.
+# literal, and a CFW. Version row follows it. Stock's own row builder (0x4c0f54) builds Model and FW.
 # Version, so the added row is checked against the real stock widgets, geometry and styles. A page of another
-# count of rows (V1.32's seven) is left as stock built it. Stock's thanks, V1.36's eighth child, is dropped.
+# count of rows (V1.32's seven) is left as stock built it. Stock's thanks, V1.39's eighth child, is dropped.
 m=ShuffleMachine(); m.handlers[int(manifest['patch_symbols']['stock_about_trampoline'],16)]='stock_about'
 m.mock('strcpy@GLIBC_2.0','widget_set_tr_text')
 def tree(w):
@@ -14,11 +14,11 @@ def tree(w):
 view=m.node('scroll_view','scroll_view_about'); m.top=m.node('window','about_page',[view])
 for i in range(8):  # stock's seven rows and its thanks, the eighth child
     row=m.node('list_item'); m.nodes[view]['children'].append(row)
-    if i<2: assert m.call(address=0x4c0de4,args=(row,i,0,0),gap=0)==0
+    if i<2: assert m.call(address=0x4c0f54,args=(row,i,0,0),gap=0)==0
 rows=list(m.nodes[view]['children'])
 assert m.call(address=HOOKS['systemset_about_page_init'][0],args=(m.top,5,0,0),gap=0)==0 and m.calls[0][:3]==('stock_about',m.top,5)
 kids=m.nodes[view]['children']; assert kids[:2]==rows[:2] and kids[3:]==rows[2:7]
-fw=m.nodes[m.nodes[rows[1]]['children'][0]]['children'][1]; assert m.nodes[fw]['text']=='V1.36'
+fw=m.nodes[m.nodes[rows[1]]['children'][0]]['children'][1]; assert m.nodes[fw]['text']=='V1.39'
 item=kids[2]; button=m.nodes[item]['children'][0]; title,value=m.nodes[button]['children']
 # Stock's row, title and value widgets alike.
 want=tree(m.nodes[rows[1]]['children'][0])

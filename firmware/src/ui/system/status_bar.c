@@ -324,7 +324,7 @@ static void row_faces(widget_t *w) {
 int ringnav_table_load(void *ctx, unsigned index, widget_t *row) {
     /* The Albums page under an album's: its 500 ms timer or a finished cover can reload its table
      * once the album's songs have the shared list. Bound from those, a row past their end read
-     * freed memory (stock's own check, size < index at 0x4a56a8, lets index == size by) and the
+     * freed memory (stock's own check, size < index at 0x4a5818, lets index == size by) and the
      * player crashed. It keeps its text: the page loads its list again on its return. */
     widget_t *win = window_of(row);
     if (win && !tk_strcmp(widget_get_prop_str(win, "name", ""), "album_page") &&

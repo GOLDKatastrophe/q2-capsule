@@ -1370,7 +1370,7 @@ int ringnav(void *ctx, event_t *event) {
     widget_t *front = window_manager_get_top_window(window_manager());
     if (usable() && field_key(front, key)) return STOP;     /* before stock's track skip */
     if (usable() && page_tabs_key(front, key)) return STOP; /* Era's tabs */
-    /* The restart toast's msginfo_dialog stops Previous and Next itself (0x49b7c8), for its 2 s of
+    /* The restart toast's msginfo_dialog stops Previous and Next itself (0x49b948), for its 2 s of
      * the 3 s: the same key goes on. ponytail: the toast stays up its time; another key is still
      * stopped. */
     if ((key == KEY_BACK_BTN || key == KEY_FWD_BTN) && restart_armed(key == KEY_FWD_BTN) && front &&
@@ -1393,9 +1393,9 @@ int ringnav(void *ctx, event_t *event) {
             return STOP;
         }
         /* The library scan's dialog, once its scan has ended: stock's Return and Cancel only stop
-         * a scan (0x4a2574) and do nothing until its timer (0x4a2bac) has counted SCAN_DONE to 3
+         * a scan (0x4a26f4) and do nothing until its timer (0x4a2d2c) has counted SCAN_DONE to 3
          * and slept 2 s (1 s until V1.34), ~2.4 s, then close it itself; so a press there seemed
-         * lost. The dialog's init clears SCAN_DONE (0x4a2de4). dialog_quit is safe twice, so the
+         * lost. The dialog's init clears SCAN_DONE (0x4a2f64). dialog_quit is safe twice, so the
          * timer's own close after ours does nothing. */
         if (top && *(volatile int *)SCAN_DONE &&
             !tk_strcmp(widget_get_prop_str(top, "name", ""), "updatemusic_dialog")) {
@@ -1484,7 +1484,7 @@ int ringnav(void *ctx, event_t *event) {
     /* Match the stock power-key release exclusions, including release after long press. */
     if (key == KEY_CENTER &&
         (g_power_longkey || g_ingore_bootkey_flag || *(volatile unsigned char *)BOOT_KEY_GUARD)) {
-        /* V1.36's confirm takes every Centre release itself (0x499b9c), so the one that ends the
+        /* V1.39's confirm takes every Centre release itself (0x499d1c), so the one that ends the
          * hold that opened Shut Down? never reaches on_wm_keyup_fun, which cleared these: cleared
          * here, or each later Centre in the prompt is dropped as that release (#303). */
         widget_t *held = window_manager_get_top_window(window_manager());

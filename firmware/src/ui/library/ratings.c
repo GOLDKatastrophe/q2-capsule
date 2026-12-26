@@ -30,7 +30,7 @@ static struct {
 #define ALBUM_RATINGS_FILE "/mnt/data/ringnav-album-ratings"
 /* Now Playing's heart click (playing_page_init binds it to img_fav with the window): stock's My
  * Fav toggled for the playing track (manage_myfav), and the heart's image with it. */
-#define FAV_CLICK ((int (*)(void *, event_t *))0x53c968)
+#define FAV_CLICK ((int (*)(void *, event_t *))0x540488)
 /* The heart's rows in its image, which the fill cuts: 21 from row 6 in the flat look's 32 px
  * (tools/art.py np_heart). */
 #define FAV_HEART_ROWS 21

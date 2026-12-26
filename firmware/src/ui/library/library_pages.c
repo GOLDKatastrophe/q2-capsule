@@ -56,7 +56,7 @@ int compact_now_playing(void) {
         }
         /* A prompt (Shut Down? and ours) is usable, but Now Playing opened under its modal loop
          * and the prompt came back over it: a second Shut Down? (#303). The hold cancels it, as
-         * the prompt's own Return does (dialog_quit 4, 0x499bdc). */
+         * the prompt's own Return does (dialog_quit 4, 0x499d5c). */
         if (!tk_strcmp(name, "confirminfo_dialog")) {
             dialog_quit(top, 4);
             return 0;
@@ -141,7 +141,7 @@ widget_t *np_more(void) {
 }
 
 /* An album, artist/composer/genre or folder row: the query stock would run for it, as
- * batch_add_file (0x4ff344) expands each class. Artist 0xf004/0xff01 rows name the artist at +0x18,
+ * batch_add_file (0x502d44) expands each class. Artist 0xf004/0xff01 rows name the artist at +0x18,
  * composer 0xf005/0xff02 at +0x20, genre 0xf006/0xff03 at +0x1c; classinfo +0xa.. flags Unknown. */
 const unsigned char qm_by[] = { REC_ARTIST, 0x20, 0x1c };
 int class_query(unsigned cls, void *r) {
@@ -208,14 +208,14 @@ static const char *art_key(char *buf, void *list, unsigned i) {
                  path ? path : "");
     return buf;
 }
-/* The Albums row renderer's snprintf(buf, 0x100, "%s", album) (0x4a52bc), a2 the row. */
+/* The Albums row renderer's snprintf(buf, 0x100, "%s", album) (0x4a542c), a2 the row. */
 int ringnav_art_name(char *buf, unsigned size, unsigned row, const char *album) {
     char key[256];
     void *list = P(p_deque_showlist, 0);
     return snprintf(buf, size, "%s", row < deque_size(list) ? art_key(key, list, row) : album);
 }
 /* albumcoverinfo_init's and foldercoverinfo_init's _deque_push_back of each row's cover task
- * (0x4f79c4, 0x4f7b6c): the list's copy (0x5c639c) duplicates the task's name and path, which stock
+ * (0x4f8264, 0x4f840c): the list's copy (0x5c9edc) duplicates the task's name and path, which stock
  * malloc'd for it and never freed. */
 void ringnav_cover_push(void *covers, void *task) {
     _deque_push_back(covers, task);
@@ -438,7 +438,7 @@ static const char *artist_key(char *buf, void *list, unsigned i) {
                ? st.art_keys[i]
                : 0;
 }
-/* The artist page's albums renderer's snprintf of the name (0x4adb4c), a2 the row. */
+/* The artist page's albums renderer's snprintf of the name (0x4adcbc), a2 the row. */
 int ringnav_artist_art_name(char *buf, unsigned size, unsigned row, const char *album) {
     const char *k = artist_key(0, P(p_deque_showlist, 0), row);
     return snprintf(buf, size, "%s", k ? k : album);
@@ -447,7 +447,7 @@ int ringnav_artist_art_name(char *buf, unsigned size, unsigned row, const char *
 int ringnav_artist_covers(void *list) {
     return st.art_keys ? rename_covers(list, artist_key) : albumcoverinfo_init(list);
 }
-/* The album page's big cover, snprintf of classinfo +0xd (0x4a910c): its Albums row's cover task
+/* The album page's big cover, snprintf of classinfo +0xd (0x4a927c): its Albums row's cover task
  * name, as the thread hashed it, when that is this album's key. */
 int ringnav_art_header(char *buf, unsigned size, const char *fmt, const char *album) {
     void *covers = P(pdeq_albumcoverlist, 0);
@@ -1001,7 +1001,7 @@ int ringnav_folder_back(void *yoffset, void *index) {
     return result;
 }
 
-/* folder_page's row click (stock's, 0x532414): a row that enters a folder pushes its list in. */
+/* folder_page's row click (stock's, 0x535f14): a row that enters a folder pushes its list in. */
 int ringnav_folder_click(void *ctx, event_t *event) {
     int layer = g_folder_layer, result = stock_folder_click_trampoline(ctx, event);
     if (g_folder_layer > layer) folder_push(1);
@@ -1028,14 +1028,14 @@ int ringnav_start_player(void) {
     return stock_start_player_trampoline();
 }
 
-/* systemset_about_page_init: stock's seven rows (0x4c0de4) and its thanks (about_more, a 100 px
+/* systemset_about_page_init: stock's seven rows (0x4c0f54) and its thanks (about_more, a 100 px
  * list_item of wrapped text, the eighth child, dropped here: stock builds it and never reads it
  * again), each row a s_listitem_black list_item holding a 335x70 s_btn_listitem button, a 166px
  * s_scrlabel_white24l title at x 10 and a 149px s_scrlabel_white20r value at x 176, both focus-only
  * scrolling with ellipses. FW. Version (row 1) reads demo's version literal, which carries the
  * updater tag (tools/build.py TAG), so it shows the stock firmware's again; a CFW. Version row in
  * the same widgets follows it. Its button has no name, so stock's row click (atoi of the name,
- * 0x4c12f8) ignores it. */
+ * 0x4c1468) ignores it. */
 static void about_label(widget_t *button, int x, int w, const char *style, const char *text) {
     widget_t *label = hscroll_label_create(button, x, 0, w, 70);
     widget_use_style(label, style);

@@ -20,7 +20,7 @@ widget_t *list_button(widget_t *view) {
     return button;
 }
 
-/* A stock settings-style row (0x4c6b94): a list_button with a 52px icon and a 24px label at x 72
+/* A stock settings-style row (0x4c6c94): a list_button with a 52px icon and a 24px label at x 72
  * (no icon: at x 10, as the Bluetooth page's rows), into adding stock's list_into trailing image
  * with the label narrowed clear of it, as the stock Local Music categories place it. Returns the
  * label. */
@@ -32,7 +32,7 @@ widget_t *list_row_core(widget_t *view, const char *icon, int (*click)(void *, e
     widget_t *button = list_button(view);
     if (compact) widget_resize(button, 335, h);
     if (click) widget_on(button, EVT_CLICK, click, ctx);
-    if (icon) { /* centred, as stock's rows (0x5356ac) */
+    if (icon) { /* centred, as stock's rows (0x5391cc) */
         widget_t *image = image_create(
             button, compact ? *(const volatile unsigned short *)LIBRARY_ROW_ICON_X : 10, 0,
             SET_STOCK_ICON, h);
@@ -377,8 +377,8 @@ static int pod_click(void *ctx, event_t *event) {
     } else if (i == POD_CARMODE) {
         g_carmode = !g_carmode;
         write_int_config(g_carmode, "SYSSET", "CARMODE");
-        g_carmode_state = 0;         /* as stock's row (0x4d3530) */
-    } else if (i == POD_COVERMODE) { /* these two as stock's rows (0x4c0714) */
+        g_carmode_state = 0;         /* as stock's row (0x4d3bd0) */
+    } else if (i == POD_COVERMODE) { /* these two as stock's rows (0x4c0884) */
         g_bigcovermode = g_bigcovermode != 1;
         write_int_config(g_bigcovermode, "PLAYSET", "COVERMODE");
     } else if (i == POD_FOLDERCOVER) {
@@ -774,7 +774,7 @@ static void genre_fill(widget_t *win, widget_t *label, const char *text) {
 /* The Restart to apply? confirm: 1 when the user says yes. */
 int restart_asked(void) { return confirm_over(tr("Restart to apply?"), tr("Restart"), 0) == 10; }
 
-/* Now Playing's info page: stock (0x53bc78, from its one call, NP_INFO_CALL in tools/build.py)
+/* Now Playing's info page: stock (0x53f798, from its one call, NP_INFO_CALL in tools/build.py)
  * writes "Label:value" lines and the folder alone. Each line gets ": ", a number its unit's space
  * ("35.92 MB", "16-bit", "950 kbps", "44.1 kHz"), the folder its Location label, and an unknown
  * value, en_US's first player_unknown ("Unknown Artist"), reads "Unknown". */
@@ -829,7 +829,7 @@ static void setting_row(widget_t *view, int i) {
     setting_text(i);
 }
 
-/* systemset_display_page_init: stock builds its four rows (0x4c6b94: a s_listitem_black list_item
+/* systemset_display_page_init: stock builds its four rows (0x4c6c94: a s_listitem_black list_item
  * holding a 335x70 s_btn_listitem button with a 52px icon, a 24px label at x 72 and list_into).
  * Its fourth, Show Navigation Bar, goes: the theme owns the bar and each list's box, so stock's
  * switch is held on (tools/build.py NAV_SHOWN). Display, Home's category: stock's rows, Smart

@@ -74,7 +74,7 @@ widget_t *page_tabs(widget_t *page, widget_t *view, const char *const *names, vo
 }
 
 /* ringnav, before stock's song skip: on a page with tabs, Previous opens the first and Next the
- * second. ponytail: a toast on top (msginfo_dialog, 0x49b7c8) stops them for its time, as for
+ * second. ponytail: a toast on top (msginfo_dialog, 0x49b948) stops them for its time, as for
  * field_key. */
 int page_tabs_key(widget_t *top, unsigned key) {
     if (!tabs_page || top != tabs_page || (key != KEY_BACK_BTN && key != KEY_FWD_BTN)) return 0;
@@ -100,7 +100,7 @@ static void paint_strip(widget_t *w, canvas_t *canvas) {
             fill_box(canvas, &dot, rgba(0xffffff, 255), 3);
         }
         int tw = text_at(canvas, tr(tab_names[i]), x, 0, h, 17,
-                         rgba(i == tab ? 0xffffff : 0x5c5c5c, 255), LEFT);
+                         rgba(i == tab ? 0xffffff : 0x5c979c, 255), LEFT);
         if (!i) x = second_x = x + tw + NAME_GAP > SECOND_X ? x + tw + NAME_GAP : SECOND_X;
     }
 }

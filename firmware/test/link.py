@@ -249,7 +249,7 @@ def core_checks(tmp):
     def fw_info(tar, n=1024):
         version.value = b''
         return lib.link_fw_info(tar, min(n, len(tar)), version) and version.value.decode()
-    assert fw_info(update_tar()) == 'V002i' and fw_info(update_tar('V1.36')) == 'V1.36'
+    assert fw_info(update_tar()) == 'V002i' and fw_info(update_tar('V1.39')) == 'V1.39'
     assert fw_info(update_tar(info=b'Shanling Q2\nV003i\n')) == 'V003i'  # the version line is all it needs
     v = update_tar()
     assert fw_info(v[:-1000]) == 'V002i' and not fw_info(v, 600) and not fw_info(v, 511)  # its first member whole

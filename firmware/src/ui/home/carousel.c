@@ -10,7 +10,7 @@
  **************************************************************************************************/
 
 /* Coverflow steps its slide_menu with one retargeted animator (home_step):
- * stock scroll_to (0x606290) starts a new animator per call and orphans the running one, so fast
+ * stock scroll_to (0x60a240) starts a new animator per call and orphans the running one, so fast
  * ticks leave several fighting over the offset and committing the index twice. Home's stock
  * carousel stays hidden (tools/ipod.py ipod_home). */
 int carousel_page(widget_t *top) {

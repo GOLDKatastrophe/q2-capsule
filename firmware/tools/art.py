@@ -411,7 +411,7 @@ TILE_DRAWINGS = {
     'sync': ('M19.5 10A8 8 0 0 0 5.3 7.2L4 9M4 4.5V9h4.5M4.5 14a8 8 0 0 0 14.2 2.8L20 15M20 19.5V15h-4.5',),
 }
 TILES = {'shuffle': ('shuffle', 0x3d63c9), 'songer': ('artist', 0xc0455b), 'album': ('albums', 0xc9762a),
-         'allmusic': ('songs', 0xbf4a85), 'allsongs': ('songs', 0xbf4a85), 'podcasts': ('podcasts', 0x8a4fc4),
+         'allmusic': ('songs', 0xbf4a85), 'allsongs': ('songs', 0xbf4a85), 'podcasts': ('podcasts', 0x8a9d7c),
          'recentadd': ('recent', 0x2e9467), 'playlist': ('playlist', 0x2f86ad), 'genre': ('tag', 0xb0503c),
          'era': ('calendar', 0x8c6d2f), 'fav': ('heart', 0xd24d6c), 'frequentplay': ('gain', 0xc38a1e),
          'recentplay': ('clock', 0x2e7f9a), 'hr': ('hires', 0x4a62c0), 'longsongs': ('long', 0x6b55c4),

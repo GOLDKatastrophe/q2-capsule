@@ -66,7 +66,7 @@ static const char *ui_redirect(const char *name, char *buf) {
 /* The value of group (G_PITCH, G_BODY, ...) in the set theme_boot wrote (st.geom). */
 int geom(int group) { return boot_values[st.geom][group]; }
 
-/* An A-B marker's x for point t (stock 0x53b9d8, from its three calls in the markers' placement:
+/* An A-B marker's x for point t (stock 0x53f4f8, from its three calls in the markers' placement:
  * AB_X_CALLS in tools/build.py), on the boot set's bar (the np_bar_x and np_bar_w immediates): a
  * bar placed otherwise takes it along, at the same share of it. 0, no point to mark, stays. */
 int ringnav_ab_x(int t) {

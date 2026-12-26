@@ -663,7 +663,7 @@ void album_view_toggle(void) {
 
 /* Library -> Albums as its last whole load made it (navigation.c ringnav_localclass), with the
  * library_gen that load read. Stock's album page loads its list again each time it comes back on
- * top (0x4a5b88): after an album's songs, and after Now Playing, the hold menu or a toast closes
+ * top (0x4a5cf8): after an album's songs, and after Now Playing, the hold menu or a toast closes
  * over it, grouping the whole library twice and sorting it each time. With songtable unchanged and
  * no scan running, that load would make the same list, so the rows still on show serve again: a row
  * owns its strings, and nothing writes them after the load. Their size, and at an Albums load an

@@ -32,7 +32,7 @@ static int ple_checked(void *ctx, int n, char **v, char **names) {
     c->seen++;
     return 0;
 }
-/* One song into playlist dest through stock's add (batch_add_file, 0x4ff344), as class cls: in a
+/* One song into playlist dest through stock's add (batch_add_file, 0x502d44), as class cls: in a
  * list of its own, since stock rewrites the added record's ID and cd_num, under ple_add_select.
  * 0 with no memory for the list. Stock's insert fails without a word. */
 static int pl_add_one(int cls, void *r, int dest) {
@@ -57,7 +57,7 @@ static int ple_number(void *ctx, int n, char **v, char **names) {
     return 0;
 }
 
-/* Stock's shared connection, opened lazily and again after any error (0x5c8d30's jalr
+/* Stock's shared connection, opened lazily and again after any error (0x5ccb00's jalr
  * sqlite3_open, tools/build.py), and ours (pl_db): the same wait, so Import, Add to Playlist and
  * Rename don't fail (stock's writers drop songs silently) while the art worker reads.
  * ponytail: a stock write that meets Home's or the update dialog's count (a read of the whole
@@ -122,7 +122,7 @@ done:
     return ok;
 }
 
-/* The stored order (stock V1.36's Time added, V1.32's only one), not getMusicByPlayList's: a move
+/* The stored order (stock V1.39's Time added, V1.32's only one), not getMusicByPlayList's: a move
  * swaps two neighbours' ids, which means nothing in a list sorted by name. */
 static int ple_query(void *ctx) { return sort_playlist_addtime(ple.dest); }
 /* The editor shows the playlist's songs in that order (mode 0), not the A to Z Add Songs picker. */
@@ -586,8 +586,8 @@ int ringnav_playlistsmore(widget_t *win, void *ctx) {
     return result;
 }
 
-/* The row alone selected in the stock batch record, as player_addplayList (0x517d68) does. Never
- * an index outside the record just sized: stock's batch_set_selectitem (0x4ff0c8) writes there
+/* The row alone selected in the stock batch record, as player_addplayList (0x51b818) does. Never
+ * an index outside the record just sized: stock's batch_set_selectitem (0x502ac8) writes there
  * unchecked, and a record of none has no storage (a write through NULL). A cover's hold names no
  * row, so its menu leaves qm_idx and qm_rows as they were: both 0 after boot. */
 void qm_select(void) {
@@ -596,12 +596,12 @@ void qm_select(void) {
 }
 
 /* Stock playlist rows use the queue in add mode 2. Guard their final dispatch as well. */
-#define PLAYLIST_PICK ((int (*)(void *, event_t *))0x4b4840)
+#define PLAYLIST_PICK ((int (*)(void *, event_t *))0x4b49b0)
 static void *pl_record(widget_t *button);
 /* A row of songs' own (qm_own_songs, taken as the picker opened: qm_songs) into the picked
  * playlist, in qm_collect's order. The pick starts the add and writes nothing; pl_add_pass adds a
  * slice of the songs a pass of the UI's loop, each as the editor adds one (pl_add_one) as class
- * cls, so the loop paints, takes keys, runs stock's idle tick (0x51f958: a song that ends plays
+ * cls, so the loop paints, takes keys, runs stock's idle tick (0x523418: a song that ends plays
  * the next) and feeds the watchdog between slices. pa is the add under way: its timer (0 none),
  * the next song, the first there was to add, the playlist's cd_num, the class and the playlist's
  * count before.
@@ -609,8 +609,8 @@ static void *pl_record(widget_t *button);
  * and a cd_num of 0-99: the table's rows above them are songs), a scan running (it writes on
  * stock's shared connection from its own thread), a count that can't be read, no song to add, or
  * no timer; one while an add is under way does nothing. A song is a record of type 8 whose file
- * is there: stock's add reads a folder file's tags without a look at the file (0x522e30) and
- * writes a NULL path as text (0x5da894).
+ * is there: stock's add reads a folder file's tags without a look at the file (0x5268f0) and
+ * writes a NULL path as text (0x5de844).
  * A pass adds songs until PL_ADD_SLICE_MS is used, one at least, and asks for the next after
  * PL_ADD_GAP_MS; under a scan it adds none and looks again after PL_ADD_WAIT_MS, and so does the
  * end, which asks stock of the first song on that connection (checkPlayListExist). The picker going
@@ -642,7 +642,7 @@ static int pl_count(int dest) {
     tk_snprintf(sql, sizeof sql, "select count(*) from playlist where id>100 and cd_num=%d", dest);
     return library_count(sql);
 }
-/* The picker's title, Working… while an add runs, else stock's (0x4b4ecc). */
+/* The picker's title, Working… while an add runs, else stock's (0x4b503c). */
 static void pl_title(widget_t *win, int adding) {
     widget_t *title = widget_lookup(win, "scrlabel_title", 1);
     if (adding)
@@ -721,7 +721,7 @@ int qm_playlist_gone(void *ctx, event_t *event) {
 }
 
 /* w's live EVT_CLICK handler item, as its emitter holds it (ctx @0, fn @12): fn 0 takes any
- * handler. A tap target has one. V1.36 widget emitter @0x60; emitter_on_with_tag items are {ctx,
+ * handler. A tap target has one. V1.39 widget emitter @0x60; emitter_on_with_tag items are {ctx,
  * id, type @8, handler, tag, working @0x14, pending_remove @0x15, next @0x20}. */
 void *click_bound(widget_t *w, const void *fn) {
     void *emitter = w ? P(w, W_EMITTER) : (void *)0;
@@ -744,10 +744,10 @@ void qm_playlist_bind(widget_t *w, int depth, int (*pick)(void *, event_t *)) {
         qm_playlist_bind(widget_get_child(w, i), depth + 1, pick);
 }
 
-/* Stock's New Playlist handler on the playlist page's toolbar (0x4b45a4), which a playlist cover's
+/* Stock's New Playlist handler on the playlist page's toolbar (0x4b4714), which a playlist cover's
  * hold clicks (playlists_new), next pass: stock's handler may rebuild the page under it (a
  * dialog's close does) and it finds its widget by handler, as nothing stock names. */
-#define PL_NEW_FN 0x4b45a4u
+#define PL_NEW_FN 0x4b4714u
 static widget_t *pl_target(widget_t *parent) {
     for (unsigned i = 0, n = parent ? widget_count_children(parent) : 0; i < n; ++i)
         if (click_bound(widget_get_child(parent, i), (void *)PL_NEW_FN))

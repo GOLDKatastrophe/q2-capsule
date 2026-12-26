@@ -33,7 +33,7 @@ assert pages-set(re.findall(r'"(\w+)"',(ROOT/'src/ui/core/contexts.inc').read_te
 # Stock Tidal shares the native queue controls and session cancellation.
 m=HeadsetMachine(); m.word(O['MCL_TYPE'],2); m.ears(3); m.ears(1); assert not m.playing
 m.ears(3); assert m.playing; m.command(163); assert m.actions[-1]==(1,'local_next'); passed()
-# Require Output (docs/internals.md): stock V1.36's switch lets nothing start with no output connected, and Q2 Pod's
+# Require Output (docs/internals.md): stock V1.39's switch lets nothing start with no output connected, and Q2 Pod's
 # own starts ask stock's check_forbid_play_no_headset, as stock's do. Everywhere else this suite and test/fw answer for
 # that function; from here to Resume on connect stock's own code answers. First the gate alone, on both builds: it
 # refuses only with the switch on, outside test mode, and no output, which is a Bluetooth link with its codec up, a

@@ -1,5 +1,5 @@
 """Where the firmware's files are (README.md, Layout): src/ by the binary each file ends up in, then by
-feature, and stock/ for what is known about Shanling's V1.36. File names are unique under src/, so the
+feature, and stock/ for what is known about Shanling's V1.39. File names are unique under src/, so the
 build and the tests find a file by its name."""
 import pathlib
 

@@ -273,12 +273,12 @@ static void draw_letter(canvas_t *canvas, const unsigned *c, unsigned n, rect_t 
 }
 
 /* A page whose list is in an order of its own, where a row's first letter says nothing of how far
- * a spin has got: an album's songs (disc and track, comparator 0x5063f0), Up Next (play order),
+ * a spin has got: an album's songs (disc and track, comparator 0x509ea0), Up Next (play order),
  * Chapters (the file's), Edit Playlist's songs as added (ple_listing; its Add Songs picker is A to
  * Z). In Library's song list the class decides (internals.md, fast-scroll letter): Recent, Frequent
  * and Recently Added (0xf007-0xf009), Songs under Time added (getAllMusic 3 and 4) and a playlist's
  * songs (0xff13) under its Sort's Time added (g_playlistsort_flag not 0, getMusicByPlayList
- * 0x50b6c8) are in their own order. */
+ * 0x50f178) are in their own order. */
 int own_order(const char *page) {
     if (!tk_strcmp(page, "allmusic_page")) {
         int cls = I(g_class_type, 0), sort = I(g_sort_flag, 0);
@@ -550,7 +550,7 @@ static void paint_value(widget_t *w, canvas_t *canvas) {
  * selection settles, through stock's scroller with every label's holds and pace
  * (ringnav_hscroll_start); every other row keeps its ellipsis. Only a title stock would scroll on
  * focus alone (only_focus; no row is focused): stock's timer stops such a label on its first tick
- * unless it is focused (0x5fb7ac), so only_focus is off while this one runs. It loops, so each pass
+ * unless it is focused (0x5ff75c), so only_focus is off while this one runs. It loops, so each pass
  * ends on its lull (ringnav_hscroll_lull), which counts it and stops it after the last, or once the
  * row isn't the selected one on a lit, usable screen: a dark screen or a covered page costs at most
  * the rest of one pass. A row is its widget and its id, as a table's pool can hold the selection in
@@ -599,7 +599,7 @@ static int marq_moved(const void *info) {
         return 0;
     }
     widget_t *label = row_scroller(row, 2);
-    /* stock's two margins (2 px each by default, 0x5fb23c) count towards its ellipsis */
+    /* stock's two margins (2 px each by default, 0x5ff1ec) count towards its ellipsis */
     int over = label ? I(label, HSCROLL_TEXT_W) + 4 - I(label, W_W) : 0;
     if (over <= 0 || !B(label, HSCROLL_ONLY_FOCUS)) return 0; /* until it moves */
     B(label, HSCROLL_LOOP) = 1;
@@ -626,7 +626,7 @@ int ringnav_hscroll_start(widget_t *w) {
     if (!speed || speed > HSCROLL_PACE) I(w, HSCROLL_SPEED) = HSCROLL_PACE;
     return stock_hscroll_start_trampoline(w);
 }
-/* Stock's Albums rows since V1.36 (ALBUM_LABELS in tools/build.py): the list row's artist line and
+/* Stock's Albums rows since V1.39 (ALBUM_LABELS in tools/build.py): the list row's artist line and
  * a grid cell's title take stock's attributes here, then the focus flag V1.34 gave them, which
  * stock now sets in Menu Mode alone. No row's parent has the focus under ringnav, so they stay
  * still. */

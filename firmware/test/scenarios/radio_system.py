@@ -36,7 +36,7 @@ print('Boot logo: mount edges, validation, rotation, unchanged bytes and failed 
 
 # System boot row: regular-file gating, persisted choice and transactional failures.
 
-# System settings: stock V1.36's nine rows, its Language (English only for now), Wheel Function, In-Vehicle, General and System hidden, which the wheel
+# System settings: stock V1.39's nine rows, its Language (English only for now), Wheel Function, In-Vehicle, General and System hidden, which the wheel
 # skips (Controls is Home's category now); the four rows stock moved to its System page, opening stock's pages, so the
 # list reads as it did.
 for _ in (0,):
@@ -118,7 +118,7 @@ for site in AUDIO_EXTENSION_CALLS:
     for ext, accepted in (('.m4b',1),('.M4B',1),('.m4B',1),('.M4b',1),('.m4a',1),('.M4A',1),('.flac',1),('.mp3',1),('.m4b.tmp',0),('.pdf',0)):
         m=Machine(); m.mock('strstr@GLIBC_2.0')
         formats=m.string('.mp3 .flac .m4a .M4A'); suffix=m.string(ext)
-        m.word(0x7000f000+(0xdd4 if site==0x5d4cac else 0xd64),formats)
+        m.word(0x7000f000+(0xdd4 if site==0x5d8c5c else 0xd64),formats)
         def extension_return(u,address,size,unused):
             u.reg_write(UC_MIPS_REG_PC,0x1000000)
         m.u.hook_add(UC_HOOK_CODE,extension_return,begin=site+8,end=site+8)

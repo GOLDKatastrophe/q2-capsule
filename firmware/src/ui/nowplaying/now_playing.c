@@ -197,7 +197,7 @@ static int np_gone(void *win, event_t *event) {
 
 /* Now Playing's art (either page) follows the player's cover. Stock reloads img_cover only on
  * one-shot flags its 250 ms timer finds set: a song change, a forced refresh, the cover thread's
- * finish. Enlarged Art's timer clears all three while it is open (0x52dac0), so a change it took
+ * finish. Enlarged Art's timer clears all three while it is open (0x531580), so a change it took
  * left the page on the last track's art. Each lit pass, the playing track and the player's file it
  * can use (once g_lastcover_url is this track's: 1 embedded, 2 folder image, 4 downloaded, 3 none:
  * stock's placeholder) are compared with the last, with that file's size and time
@@ -240,11 +240,11 @@ void np_art_poll(void) {
     if (key != st.np_art) np_art_load(key, file);
 }
 
-/* Stock's update (0x53cf08, from the page's 250 ms timer) writes the title, artist, heart and
+/* Stock's update (0x540a28, from the page's 250 ms timer) writes the title, artist, heart and
  * lyric rows only when forced or while a one-shot flag it clears (g_autochange_flag on a change,
  * g_forcerefresh_flag) is set; the art and "3 of 12" follow the queue each pass. After a skip, or
  * a change while dark, the page could keep the last song's title and heart until a tap; a forced
- * update heals it (the page's return to the front runs one, 0x53d9f0). Before each lit paint
+ * update heals it (the page's return to the front runs one, 0x541510). Before each lit paint
  * (ringnav_wm_paint), with the page in front, the playing track and the title and artist the
  * update draws (g_song_name, g_song_artist, hashed whole: bounded, whatever stock wrote) are
  * compared with the last, and a change forces the update: the first lit frame after a dark
@@ -266,11 +266,11 @@ void np_update_poll(void) {
     if (key == st.np_seen && !st.np_stale) return;
     int force = key != st.np_seen;
     st.np_seen = key;
-    ((int (*)(widget_t *, int))0x53cf08)(st.np_win, force);
+    ((int (*)(widget_t *, int))0x540a28)(st.np_win, force);
     st.np_stale = 0; /* after: the lyric follow inside it scrolls at once (ringnav_lyric_follow) */
 }
 
-/* The page's 250 ms timer (0x53d810) runs the update through here (NP_TICK in tools/build.py),
+/* The page's 250 ms timer (0x541330) runs the update through here (NP_TICK in tools/build.py),
  * lit or dark, as long as the page is open. With the screen off it is skipped unless it is forced
  * or a flag it consumes is set (g_autochange_flag, g_forcerefresh_flag, g_playcover_finishflag),
  * so what they drive (the flags' clearing, the heart and its SyncLink notice, the art) happens on
@@ -283,14 +283,14 @@ int ringnav_np_tick(widget_t *win, int force) {
     if (!g_backlight_status && !force && !g_autochange_flag && !g_forcerefresh_flag &&
         !g_playcover_finishflag && (unsigned)mclGetPlayType() - 0xf1u > 1)
         return st.np_stale = 1, 0; /* stock's update answers 0 */
-    int ret = ((int (*)(widget_t *, int))0x53cf08)(win, force);
+    int ret = ((int (*)(widget_t *, int))0x540a28)(win, force);
     st.np_stale = 0; /* after, as np_update_poll: the timer can run the owed update first */
     return ret;
 }
 
 /* playing_page_init: stock builds the page and starts its 250 ms timer, then the iPod labels bind.
  * Require Output with none to play to: stock toasts, closes the window it was given and
- * returns STOP before it builds anything (0x53e4b4), so nothing binds. With no song loaded
+ * returns STOP before it builds anything (0x541fd4), so nothing binds. With no song loaded
  * (queue_loaded) an open that only looks (no context, or class 0xff: Home's row and card, the
  * Return hold, Quick Settings, the lock screen) closes the window the same way,
  * as an iPod has no Now Playing then; a play (another class) opens as before. ponytail: the window
@@ -401,7 +401,7 @@ static int bc_repaint(const void *info) {
  * and song name on its foot. Checked as the window paints; the image is decoded for its shape only
  * when the track, stock's cover of it or the image changes, and the box is sized again when that
  * shape or the box (a layout back to the square) changes. Stock names the player's one file per
- * kind by g_playcover_type (0x52d828), so one counts only once it is the type's and g_lastcover_url
+ * kind by g_playcover_type (0x5312e8), so one counts only once it is the type's and g_lastcover_url
  * is this track's, as Home's art; until then the art keeps the shape of g_lastcover_url's cover, or
  * the square once that changes. The file is decoded past the image manager's cached copy, which may
  * be the last track's; the file's size and time count too (np_art). Stock's

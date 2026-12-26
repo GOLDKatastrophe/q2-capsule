@@ -19,8 +19,8 @@
  * way, now closed); this is the backstop for any other. A press with no pointer event reaching the
  * window manager (ringnav_input) within STALE_TOUCH_MS gets an abort, so a pressed row drops its
  * press and cannot click, then the release stock never got, at the touch's last place: only that
- * path clears the flag (input_device_status_on_input_event, 0x6b3514). A finger resting that long
- * is lifted too; its real lift then finds the flag clear and does nothing (0x6b33e0). ponytail:
+ * path clears the flag (input_device_status_on_input_event, 0x6b74c4). A finger resting that long
+ * is lifted too; its real lift then finds the flag clear and does nothing (0x6b4210). ponytail:
  * STALE_TOUCH_MS is a guess, and that the flag is what window_manager_get_pointer_pressed reads
  * (vtable +0x44) and that widgets drop a press on the abort are AWTK's source, not traced in demo;
  * the time stamped here holds a wrong guess to one try per STALE_TOUCH_MS.
@@ -96,7 +96,7 @@ static const int hold_info[][2] = { { KEY_PLAY, KEY_HOLD_MS }, { KEY_RETURN, KEY
 const int *ringnav_hold_info(void *ids, int key) {
     for (unsigned i = 0; i < sizeof hold_info / sizeof *hold_info; i++)
         if (hold_info[i][0] == key) return hold_info[i];
-    return ((const int *(*)(void *, int))0x6b384c)(
+    return ((const int *(*)(void *, int))0x6b77fc)(
         ids, key); /* input_device_status_find_key_long_press_info */
 }
 unsigned ringnav_hold_timer(int (*fn)(const void *), void *ids, unsigned ms, int key) {
@@ -466,7 +466,7 @@ static void bt_volume_poll(void) {
     if (v > limit) v = limit;
     btvol.last = cur;
     g_volume = (unsigned char)v;
-    *(volatile signed char *)0xa4cbb5u = (signed char)v; /* stock responseSetVolume's level */
+    *(volatile signed char *)0xa527f5u = (signed char)v; /* stock responseSetVolume's level */
     device_set_volume(v, 1);
     write_int_config(v, "PLAYSET", "VOLUME");
     widget_t *top = vol_top();
