@@ -16,7 +16,7 @@
 #define BATT_W 26
 #define BATT_H 13
 #define BAR_TITLE_W 200
-#define HOME_TITLE "Q2" /* Home's, until the project has its name */
+#define HOME_TITLE "Q2 Capsule"
 
 static int raw_ink, dark_page;
 
